@@ -55,14 +55,16 @@ fi
 echo ""
 echo "--- Play Integrity Fingerprint Check ---"
 PIF_DIR="/data/adb/modules/playintegrityfix"
-if [ -f "$PIF_DIR/custom.pif.json" ]; then
+if [ -f "$PIF_DIR/custom.pif.prop" ]; then
+  echo "  custom.pif.prop: PRESENT ($(wc -c < "$PIF_DIR/custom.pif.prop" | tr -d ' ') bytes)"
+elif [ -f "$PIF_DIR/custom.pif.json" ]; then
   echo "  custom.pif.json: PRESENT"
 elif [ -f "$PIF_DIR/pif.json" ]; then
   echo "  pif.json:        PRESENT"
 elif [ -f /data/adb/pif.json ]; then
   echo "  /data/adb/pif.json: PRESENT"
 else
-  echo "  PIF JSON:        Not yet generated (run PIF Action or wait for first online boot)"
+  echo "  PIF Fingerprint: Not yet generated (run PIF Action or wait for first online boot)"
 fi
 
 echo ""
