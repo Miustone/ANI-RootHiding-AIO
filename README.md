@@ -2,6 +2,8 @@
 
 > **One Single Flashable ZIP** for the entire **Modern Root Hiding Stack** — powered by **[AROMA-Next-Installer (`ANI`)](https://github.com/Miustone/AROMA-Next-Installer)** and **[`Miustone/aroma-next-action@v1`](https://github.com/Miustone/aroma-next-action)**.
 >
+> **[Download Latest Release (`RootHiding-Suite-ANI.zip`)](https://github.com/Miustone/RootHiding-ANI/releases/latest)**
+>
 > **Zero third-party ZIPs, zero APKs, and zero ANI binaries are committed to Git.**
 > GitHub Actions automatically checks every upstream repository daily, fetches fresh official releases on the fly, verifies every archive, packages one universal flashable ZIP, and publishes updated Releases with SHA-256 checksums.
 

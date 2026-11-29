@@ -118,8 +118,8 @@ There are [B]zero[/B] third-party binaries, ZIPs, or APKs stored in the Git repo
 [SIZE=5][B]Downloads & Source Code[/B][/SIZE]
 
 [LIST]
-[*][B]GitHub Repository (Pure Source + CI):[/B] [URL='https://github.com/<YOUR_USER>/RootHiding-ANI']github.com/<YOUR_USER>/RootHiding-ANI[/URL]
-[*][B]Latest Automated Build + SHA-256 + Version Matrix:[/B] [URL='https://github.com/<YOUR_USER>/RootHiding-ANI/releases/latest']GitHub Releases (Latest)[/URL]
+[*][B]GitHub Repository (Pure Source + CI):[/B] [URL='https://github.com/Miustone/RootHiding-ANI']github.com/Miustone/RootHiding-ANI[/URL]
+[*][B]Latest Automated Build + SHA-256 + Version Matrix:[/B] [URL='https://github.com/Miustone/RootHiding-ANI/releases/latest']GitHub Releases (Latest)[/URL]
 [*][B]AROMA-Next-Installer Engine & Wiki:[/B] [URL='https://github.com/Miustone/AROMA-Next-Installer']Miustone/AROMA-Next-Installer[/URL]
 [/LIST]
 
