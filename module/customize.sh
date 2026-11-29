@@ -393,7 +393,7 @@ install_or_stage_apk() {
 
   if [ "$BOOTMODE" = "true" ] && command -v pm >/dev/null 2>&1; then
     apk_size="$(wc -c < "$apk_src" 2>/dev/null | tr -d ' ')"
-    if [ -n "$apk_size" ] && pm install -r -S "$apk_size" < "$apk_src" >/dev/null 2>&1; then
+    if [ -n "$apk_size" ] && cat "$apk_src" | pm install -r -S "$apk_size" >/dev/null 2>&1; then
       ui_print "  [OK] Installed APK: $apk_name"
       return 0
     fi

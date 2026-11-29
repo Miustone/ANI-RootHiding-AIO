@@ -106,7 +106,11 @@ if [ -d "$STAGED_MOD_DIR" ]; then
 fi
 
 # ----------------------------------------------------------------------------
-# 3. Install any Recovery-staged APKs via pm install
+# 3. Install any Recovery-staged APKs via pm install (SELinux-safe pipes!)
+#    Note: Android's `pm` (`cmd package`) passes stdin/stdout/stderr FDs over
+#    Binder to `system_server`, which is denied direct read/append on files in
+#    /data/adb/modules/*. Piping stdin via `cat` and capturing output via $(...)
+#    passes anonymous pipes instead of file FDs, avoiding SELinux AVC denials!
 # ----------------------------------------------------------------------------
 JUST_INSTALLED_APKS=0
 if [ -d "$STAGED_APK_DIR" ]; then
@@ -115,20 +119,28 @@ if [ -d "$STAGED_APK_DIR" ]; then
     [ -f "$apk" ] || continue
     name="$(basename "$apk")"
     size="$(wc -c < "$apk" 2>/dev/null | tr -d ' ')"
-    if [ -n "$size" ] && pm install -r -S "$size" < "$apk" >> "$LOG" 2>&1; then
-      log_msg "[OK] Installed APK: $name"
+    pm_out=""
+    pm_rc=1
+    if [ -n "$size" ]; then
+      pm_out="$(cat "$apk" | pm install -r -S "$size" 2>&1)"
+      pm_rc=$?
+    fi
+    if [ "$pm_rc" -eq 0 ]; then
+      log_msg "[OK] Installed APK: $name ($pm_out)"
       rm -f "$apk"
       JUST_INSTALLED_APKS=$((JUST_INSTALLED_APKS + 1))
     else
       tmp_apk="/data/local/tmp/rhs_${name}"
       cp -f "$apk" "$tmp_apk" && chmod 0644 "$tmp_apk"
-      if pm install -r "$tmp_apk" >> "$LOG" 2>&1; then
-        log_msg "[OK] Installed APK: $name (via /data/local/tmp)"
-        rm -f "$apk" "$tmp_apk"
+      pm_out2="$(pm install -r "$tmp_apk" 2>&1)"
+      pm_rc2=$?
+      rm -f "$tmp_apk"
+      if [ "$pm_rc2" -eq 0 ]; then
+        log_msg "[OK] Installed APK: $name (via /data/local/tmp: $pm_out2)"
+        rm -f "$apk"
         JUST_INSTALLED_APKS=$((JUST_INSTALLED_APKS + 1))
       else
-        log_msg "[FAIL] Could not install APK: $name (will retry next boot)"
-        rm -f "$tmp_apk"
+        log_msg "[FAIL] Could not install APK: $name (pipe: $pm_out | tmp: $pm_out2)"
         all_apks_ok=0
       fi
     fi
