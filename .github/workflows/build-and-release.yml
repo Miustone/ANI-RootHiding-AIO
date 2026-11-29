@@ -1,0 +1,143 @@
+name: Build, Verify & Auto-Update RootHiding-ANI
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*', 'V*' ]
+  pull_request:
+    branches: [ main, master ]
+  schedule:
+    # Check daily at 04:00 UTC for new upstream module or ANI releases
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+    inputs:
+      force_release:
+        description: 'Force rebuild & publish even if upstream versions are unchanged'
+        required: false
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+      aroma_version:
+        description: 'AROMA-Next-Installer release tag (default: latest)'
+        required: false
+        default: 'latest'
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: roothiding-ani-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-upstream:
+    name: Check Upstream Module & ANI Updates
+    runs-on: ubuntu-latest
+    outputs:
+      should_build: ${{ steps.check.outputs.should_build }}
+      upstream_lock: ${{ steps.check.outputs.upstream_lock }}
+      ani_tag: ${{ steps.check.outputs.ani_tag }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check upstream releases
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          FORCE="false"
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            FORCE="true"
+          fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force_release }}" = "false" ]; then
+            FORCE="false"
+          fi
+
+          python3 scripts/check_updates.py \
+            --manifest modules.json \
+            --repo "${{ github.repository }}" \
+            --force "$FORCE"
+
+          # Propagate changed -> should_build
+          CHANGED="$(grep '^changed=' "$GITHUB_OUTPUT" | tail -n1 | cut -d'=' -f2-)"
+          echo "should_build=$CHANGED" >> "$GITHUB_OUTPUT"
+
+  build-and-release:
+    name: Fetch Stack, Package ANI ZIP & Release
+    needs: check-upstream
+    if: needs.check-upstream.outputs.should_build == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch latest upstream modules & APKs (zero-bloat staging)
+        id: fetch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ANI_RELEASE_TAG: ${{ needs.check-upstream.outputs.ani_tag }}
+          UPSTREAM_LOCK: ${{ needs.check-upstream.outputs.upstream_lock }}
+        run: |
+          python3 scripts/fetch_modules.py \
+            --manifest modules.json \
+            --source-dir module \
+            --stage-dir build/module \
+            --release-notes build/release-notes.md
+
+      - name: Package single flashable ZIP with AROMA-Next-Installer Action
+        id: ani
+        uses: Miustone/aroma-next-action@v1
+        with:
+          source_dir: build/module
+          template: magisk
+          aroma_version: ${{ inputs.aroma_version || 'latest' }}
+          architectures: arm64,arm32
+          output_zip: dist/RootHiding-Suite-ANI.zip
+          normalize_lf: 'true'
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run full verification suite & SHA-256 checksums
+        run: |
+          echo "Packaged with ANI: ${{ steps.ani.outputs.aroma_release }} (${{ steps.ani.outputs.zip_size }} bytes)"
+          python3 tests/test_suite.py --zip dist/RootHiding-Suite-ANI.zip
+          (cd dist && sha256sum RootHiding-Suite-ANI.zip > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: roothiding-suite-ani
+          path: |
+            dist/RootHiding-Suite-ANI.zip
+            dist/SHA256SUMS.txt
+            build/release-notes.md
+            build/module/payload/manifest.json
+
+      - name: Publish / Update GitHub Release
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && format('RootHiding-ANI {0}', github.ref_name) || format('RootHiding-ANI (Auto-Build {0})', steps.fetch.outputs.build_date) }}
+          body_path: build/release-notes.md
+          prerelease: false
+          make_latest: true
+          files: |
+            dist/RootHiding-Suite-ANI.zip
+            dist/SHA256SUMS.txt
+            build/module/payload/manifest.json

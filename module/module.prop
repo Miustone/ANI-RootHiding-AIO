@@ -1,0 +1,6 @@
+id=root_hiding_suite
+name=Modern Root Hiding Suite (ANI)
+version=v0.0.0-dev
+versionCode=1
+author=RootHiding-ANI
+description=All-in-One AROMA-Next-Installer meta-packager for the Modern Root Hiding Stack (ReZygisk, Treat Wheel, TrickyStore, PIF, VBMeta, HMA-OSS, Vector, SUSFS & Xposed extras). Zero system overlay footprint.

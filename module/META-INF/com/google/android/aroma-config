@@ -1,0 +1,234 @@
+# ============================================================================
+# Modern Root Hiding Suite — AROMA-Next-Installer (ANI) Config
+# Single source for:
+#   - Recovery Touch GUI (BOOTMODE=0, 60-120Hz Material 3 You)
+#   - Magisk / KernelSU / APatch App Native Volume Key Selector (BOOTMODE=1)
+# ============================================================================
+
+ini_set("rom_name",    "Modern Root Hiding Suite");
+ini_set("rom_version", "ANI Auto-Bundled");
+ini_set("rom_author",  "RootHiding-ANI");
+ini_set("rom_device",  "Universal Magisk / KSU / APatch");
+ini_set("rom_date",    "2026");
+
+anisplash(
+  2,
+  "splash/a1", 350,
+  "splash/a2", 25,
+  "splash/a3", 25,
+  "splash/a4", 25,
+  "splash/a5", 25,
+  "splash/a6", 25
+);
+
+fontresload("0", "ttf/GoogleSans-Regular.ttf;ttf/Roboto-Regular.ttf;ttf/DroidSansFallback.ttf;", "12");
+fontresload("1", "ttf/GoogleSans-Regular.ttf;ttf/Roboto-Regular.ttf;ttf/DroidSansFallback.ttf;", "14");
+
+theme("blacknwhite");
+ini_set("transition", "fade");
+
+# ----------------------------------------------------------------------------
+# Step 0: Extract bundle metadata & probe live Android/Recovery environment
+# ----------------------------------------------------------------------------
+pleasewait("Probing device & reading bundled module versions...");
+ziptotmp("payload/manifest.prop", "manifest.prop");
+ziptotmp("payload/catalog.db", "catalog.db");
+ziptotmp("META-INF/com/google/android/aroma/probe-env.sh", "probe-env.sh");
+ziptotmp("META-INF/com/google/android/aroma/review-stack.sh", "review-stack.sh");
+exec("/sbin/sh", "/tmp/aroma/probe-env.sh");
+
+# ----------------------------------------------------------------------------
+# Step 1: Welcome & Live Environment Overview
+# ----------------------------------------------------------------------------
+viewbox(
+  "Modern Root Hiding Suite (ANI)",
+  "<#selectbg_g><b>All-in-One Root Hiding Stack Installer</b></#>\n\n" +
+  "<b>Device:</b> " + prop("env.prop", "model") + " (Android " + prop("env.prop", "android_rel") + ", " + prop("env.prop", "arch") + ")\n" +
+  "<b>Root Manager:</b> " + prop("env.prop", "root_mgr") + "\n" +
+  "<b>SUSFS Kernel:</b> " + prop("env.prop", "susfs_label") + "\n" +
+  "<b>Installed Modules:</b> " + prop("env.prop", "existing_modules") + "\n\n" +
+  "<b>Bundle Build:</b> " + prop("manifest.prop", "build_date") + " (" + prop("manifest.prop", "bundle_fingerprint") + ")\n" +
+  "<b>Bundled Payload:</b> " + prop("manifest.prop", "total_modules") + " Modules + " + prop("manifest.prop", "total_apks") + " APKs (" + prop("manifest.prop", "total_size_human") + ")\n\n" +
+  "<i>All upstream ZIPs & APKs are fetched directly from their official GitHub Releases via CI. Pick a 1-tap preset or build your own custom stack.</i>",
+  "@welcome"
+);
+
+# ----------------------------------------------------------------------------
+# Step 2: Preset Menu (or Custom Stack Builder)
+# ----------------------------------------------------------------------------
+gotolabel("main_menu");
+
+if prop("env.prop", "is_volkey") == "1" then
+  menubox(
+    "Select Root Hiding Preset",
+    "Choose a preset or customize every single layer:",
+    "@customize",
+    "preset.prop",
+    "Recommended Modern Stack",    "ReZygisk + Treat Wheel + TrickyStore OSS + Addon + PIF Fork + VBMeta + HMA-OSS", "@install",
+    "Paranoid Banking / Full",     "Recommended + Vector (LSPosed) + IsolPolicy + SettingsFirewall + VPN Hide",      "@personalize",
+    "Minimal Play Integrity",      "ReZygisk + TrickyStore OSS + Tricky Addon + Play Integrity Fork only",            "@update",
+    "Custom Stack Builder",        "Hand-pick every layer, alternative & Xposed APK individually",                    "@customize"
+  );
+else
+  menubox(
+    "Select Root Hiding Preset",
+    "Choose a preset, customize every layer, or open Recovery Filemanager:",
+    "@customize",
+    "preset.prop",
+    "Recommended Modern Stack",    "ReZygisk + Treat Wheel + TrickyStore OSS + Addon + PIF Fork + VBMeta + HMA-OSS", "@install",
+    "Paranoid Banking / Full",     "Recommended + Vector (LSPosed) + IsolPolicy + SettingsFirewall + VPN Hide",      "@personalize",
+    "Minimal Play Integrity",      "ReZygisk + TrickyStore OSS + Tricky Addon + Play Integrity Fork only",            "@update",
+    "Custom Stack Builder",        "Hand-pick every layer, alternative & Xposed APK individually",                    "@customize",
+    "Open AROMA Filemanager",      "Inspect / disable modules in /data/adb/modules (Recovery)",                       "@apps"
+  );
+endif;
+
+if prop("preset.prop", "selected") == "5" then
+  filemanager("/data/adb/modules");
+  goto("main_menu");
+endif;
+
+# ----------------------------------------------------------------------------
+# Step 3: Custom Stack Builder (2 clean scrollable form() pages)
+# ----------------------------------------------------------------------------
+if prop("preset.prop", "selected") == "4" then
+  form(
+    "Custom Stack (1/2) — Core & Integrity",
+    "Choose your kernel stealth, Zygisk engine, hider, attestation & Play Integrity:",
+    "@customize",
+    "custom_core.prop",
+    "kernel", "Layer 1: Kernel Stealth (GKI SUSFS only)", "", "group",
+      "susfs4ksu", "SUSFS for KernelSU (" + prop("manifest.prop", "ver_susfs4ksu") + ")", "Requires SUSFS-patched GKI KernelSU kernel!", "check",
+    "zygisk", "Layer 2: Zygisk Implementation", "", "group",
+      "rezygisk",   "ReZygisk (" + prop("manifest.prop", "ver_rezygisk") + ") [Recommended]", "Open-source pure-C Zygisk by PerformanC", "select.selected",
+      "zygisknext", "Zygisk Next (" + prop("manifest.prop", "ver_zygisknext") + ")",            "Standalone Zygisk by Dr-TSNG",            "select",
+      "none",       "Skip (already installed / built-in)",                                      "Do not flash a Zygisk module",            "select",
+    "hider", "Layer 3: Zygisk Root Hider", "", "group",
+      "treatwheel", "Treat Wheel (" + prop("manifest.prop", "ver_treatwheel") + ") [Recommended]", "Pure-C traceless hider for ReZygisk",   "select.selected",
+      "nohello",    "NoHello (" + prop("manifest.prop", "ver_nohello") + ")",                      "Alternative FOSS Zygisk root hider",    "select",
+      "none",       "Skip Root Hider",                                                             "Use root manager unmount / SUSFS only", "select",
+    "attestation", "Layer 4a: Key Attestation (TrickyStore)", "", "group",
+      "trickystore_oss", "TrickyStore OSS (" + prop("manifest.prop", "ver_trickystore_oss") + ") [Recommended]", "Open-source TrickyStore rewrite", "select.selected",
+      "trickystore",     "TrickyStore Official (" + prop("manifest.prop", "ver_trickystore") + ")",              "Original 5ec1cff TrickyStore",    "select",
+      "none",            "Skip TrickyStore",                                                                     "Do not flash key attestation",    "select",
+    "integrity", "Layer 4b: Play Integrity Spoofer", "", "group",
+      "pif_fork",   "Play Integrity Fork (" + prop("manifest.prop", "ver_pif_fork") + ") [Recommended]", "osm0sis fork (works great with TrickyStore)", "select.selected",
+      "pif_inject", "Play Integrity Fix Inject (" + prop("manifest.prop", "ver_pif_inject") + ")",       "KOWX712 inject_s fork with WebUI",            "select",
+      "none",       "Skip Play Integrity Module",                                                        "Do not flash PIF",                            "select"
+  );
+
+  form(
+    "Custom Stack (2/2) — Visibility, Hooking & APKs",
+    "Toggle companion modules, Vector (LSPosed), Xposed APKs & installer footprint:",
+    "@personalize",
+    "custom_extras.prop",
+    "extra_mods", "Layer 4c & 5: Companion Modules", "", "group",
+      "tricky_addon",     "Tricky Addon WebUI (" + prop("manifest.prop", "ver_tricky_addon") + ")",       "Manage target.txt & keybox in WebUI",            "check.checked",
+      "vbmeta_disguiser", "VBMeta Disguiser (" + prop("manifest.prop", "ver_vbmeta_disguiser") + ")",     "Disguise VBMeta & verified boot properties",     "check.checked",
+      "hma_oss",          "HideMyApplist-OSS (" + prop("manifest.prop", "ver_hma_oss") + ")",             "Zygisk-native app list & package hider",         "check.checked",
+      "vector",           "Vector / LSPosed (" + prop("manifest.prop", "ver_vector") + ")",               "Modern Xposed framework (for Xposed APKs)",      "check",
+      "vpnhide_zygisk",   "VPN Hide Zygisk Core (" + prop("manifest.prop", "ver_vpnhide_zygisk") + ")",   "Native layer hiding tun/wg VPN interfaces",      "check",
+    "apks", "Layer 6: Xposed & Utility APKs", "", "group",
+      "isolpolicy",       "IsolPolicy (" + prop("manifest.prop", "ver_isolpolicy") + ")",                 "Xposed: deny app_zygote root traces",            "check",
+      "settingsfirewall", "SettingsFirewall (" + prop("manifest.prop", "ver_settingsfirewall") + ")",     "Xposed: hide Dev Options, ADB & USB debugging",  "check",
+      "vpnhide_apk",      "VPN Hide Manager (" + prop("manifest.prop", "ver_vpnhide_apk") + ")",          "Xposed: system_server VPN hider + UI",           "check",
+      "ksuwebui",         "KsuWebUI Standalone (" + prop("manifest.prop", "ver_ksuwebui") + ")",          "WebUI host app (recommended for Magisk users)",  "check",
+    "meta_mode", "Meta-Module Footprint", "", "group",
+      "keep_helper", "Keep Status Helper (action.sh) [Recommended]", "Zero overlay, lets you inspect stack status anytime", "select.selected",
+      "self_clean",  "Self-Remove After Boot",                       "Removes meta-module automatically after APK staging", "select"
+  );
+endif;
+
+# ----------------------------------------------------------------------------
+# Step 4: Resolve Queue, Check Dependencies & Show Full Review
+# ----------------------------------------------------------------------------
+pleasewait("Resolving stack order & checking compatibility...");
+exec("/sbin/sh", "/tmp/aroma/review-stack.sh");
+
+if prop("review.prop", "total_count") == "0" then
+  if confirm(
+    "Nothing Selected",
+    "You did not select any module or APK to install.\n\nReturn to the menu to pick a preset or modules?",
+    "@alert",
+    "Back to menu",
+    "Exit installer"
+  ) == "yes" then
+    goto("main_menu");
+  else
+    exit();
+  endif;
+endif;
+
+textbox(
+  "Stack Review",
+  prop("review.prop", "preset_name") + " — " + prop("review.prop", "mod_count") + " Module(s), " + prop("review.prop", "apk_count") + " APK(s)",
+  "@info",
+  readtmpfile("review.txt")
+);
+
+if prop("review.prop", "warn_count") != "0" then
+  if confirm(
+    "Compatibility Warnings (" + prop("review.prop", "warn_count") + ")",
+    "<b><#D97706>One or more dependency/compatibility warnings were flagged in your selection.</#></b>\n\n" +
+    "Please review the warnings on the previous screen (e.g. Treat Wheel requires ReZygisk, SUSFS requires a SUSFS GKI kernel, Xposed APKs require Vector).\n\n" +
+    "Continue installation anyway?",
+    "@alert",
+    "Install anyway",
+    "Back to menu"
+  ) == "no" then
+    goto("main_menu");
+  endif;
+endif;
+
+# ----------------------------------------------------------------------------
+# Step 5: Confirm & Flash Everything in Dependency Order
+# ----------------------------------------------------------------------------
+ini_set("text_next", "Flash Stack");
+ini_set("icon_next", "@installbutton");
+
+viewbox(
+  "Ready to Install",
+  "<b>Preset:</b> " + prop("review.prop", "preset_name") + "\n" +
+  "<b>Root Modules:</b> " + prop("review.prop", "mod_count") + "\n" +
+  "<b>APKs:</b> " + prop("review.prop", "apk_count") + "\n\n" +
+  "Each selected module will be installed cleanly in strict dependency order, and all temporary payload ZIPs will be removed after installation so zero bloat remains.\n\n" +
+  "Tap <b>Flash Stack</b> to begin.",
+  "@install"
+);
+
+ini_set("text_next", "Next");
+ini_set("icon_next", "@next");
+
+setvar("retstatus",
+  install(
+    "Installing Root Hiding Stack",
+    "Flashing selected modules & companion APKs in dependency order...",
+    "@install",
+    "Stack installation complete! Tap Next for post-install checklist."
+  )
+);
+
+# ----------------------------------------------------------------------------
+# Step 6: Post-Install Checklist & Reboot
+# ----------------------------------------------------------------------------
+ini_set("text_next", "Finish");
+ini_set("icon_next", "@finish");
+
+checkviewbox(
+  "Installation Complete",
+  "<#selectbg_g><b>Modern Root Hiding Stack Installed!</b></#>\n\n" +
+  "<b>Quick Post-Reboot Checklist:</b>\n" +
+  "<*><b>1. Reboot once</b> so all newly flashed modules activate.</*>\n" +
+  "<*><b>2. Root Manager:</b> Disable built-in Zygisk (ReZygisk/ZygiskNext handles it). For Treat Wheel, keep Enforce DenyList OFF and add target apps to DenyList.</*>\n" +
+  "<*><b>3. TrickyStore:</b> Open <b>Tricky Addon WebUI</b> (or KsuWebUI on Magisk) to configure <i>target.txt</i>, set Security Patch, and import a valid keybox if needed.</*>\n" +
+  "<*><b>4. HMA-OSS & Vector:</b> Configure your app-hide blacklist in HMA-OSS and enable scopes for any installed Xposed modules (IsolPolicy, SettingsFirewall, VPN Hide).</*>\n" +
+  "<*><b>5. Clear target app data</b> if a banking app previously cached a detection state.</*>",
+  "@welcome",
+  "Reboot device now",
+  "0",
+  "reboot_it"
+);
+
+if getvar("reboot_it") == "1" then
+  reboot("onfinish");
+endif;

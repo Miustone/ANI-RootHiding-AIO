@@ -1,0 +1,16 @@
+# Build & staging outputs (never commit fetched third-party ZIPs/APKs or ANI binaries!)
+build/
+dist/
+*.zip
+*.apk
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
