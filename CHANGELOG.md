@@ -21,11 +21,13 @@ Individual bundled module versions are generated dynamically on every automated 
   - 3 curated 1-tap Presets (*Recommended Modern Stack*, *Paranoid Banking / Full*, *Minimal Play Integrity*), a 2-page scrollable **Custom Stack Builder** (`form()`), and an AROMA Filemanager shortcut in Recovery.
   - Dependency resolver & compatibility warning engine ([`review-stack.sh`](module/META-INF/com/google/android/aroma/review-stack.sh)) flagging missing prerequisites (e.g. Treat Wheel without ReZygisk, SUSFS without SUSFS kernel, Xposed APKs without Vector).
 - **Full Post-Install Automation (`customize.sh` & `service.sh`):**
-  - Automatic cleanup of conflicting legacy modules (`zygisksu`/`rezygisk`, `shamiko`/`zygisk-assistant`/`nohello`/`treat_wheel`, `zygisk_lsposed`/`riru_lsposed`, `oh_my_keymint`/`teesim`) plus Magisk SQLite toggle adjustments (`zygisk=0`, `denylist=0`).
-  - Non-destructive TrickyStore base configuration (`/data/adb/tricky_store/target.txt` seeded with GMS/GSF/Play Store, `security_patch.txt`, and Tricky Addon `security_patch_auto_config`).
-  - First-boot one-shot Play Integrity fingerprint fetch (`autopif4.sh -m` / `autopif.sh` / `MMRL=true action.sh`) once network connectivity is available.
-  - Automatic Recovery-mode staging (`staged_modules/` and `staged_apks/`) so APKs and `BOOTMODE=true`-only modules install cleanly on first boot.
+  - Automatic cleanup of conflicting legacy modules (`zygisksu`/`rezygisk`, `shamiko`/`zygisk-assistant`/`nohello`/`treat_wheel`, `zygisk_lsposed`/`riru_lsposed`, `oh_my_keymint`/`teesim`) plus automatic Magisk SQLite toggle adjustments (`zygisk=0`, `denylist=0` — live in `BOOTMODE=1`, or deferred via `service.sh` after Recovery flashes).
+  - Non-destructive TrickyStore base configuration (`/data/adb/tricky_store/target.txt` seeded with GMS/GSF/Play Store, `security_patch.txt` synced to live `ro.build.version.security_patch`, and Tricky Addon `security_patch_auto_config`).
+  - First-boot one-shot Play Integrity fingerprint fetch (`autopif4.sh -m` / `autopif.sh` / `MMRL=true action.sh`) once PIF is active and online.
+  - Recovery-safe staging (`staged_modules/` and `staged_apks/`): when flashed from Custom Recovery (`BOOTMODE=0`), all modules are staged in strict dependency order and installed natively via `magisk --install-module` / `ksud module install` / `apd module install` on first boot so ABI/BOOTMODE checks in `ReZygisk`, `Treat Wheel`, `TrickyStore OSS`, and `HMA-OSS` always extract all binaries cleanly.
+  - Android 17 SELinux-safe APK & sub-module logging: all `pm install` and staged module CLI invocations pipe `stdin`/`stdout`/`stderr` through anonymous pipes instead of passing `/data/adb/*` file descriptors over Binder to `system_server`.
   - Root Manager **Action** status dashboard ([`action.sh`](module/action.sh)) + optional self-removal mode for zero residual meta-module footprint.
-- **Verification & Documentation:**
+- **Hardware Verification & Documentation:**
+  - Live end-to-end verified on **Google Pixel 7 Pro (`cheetah`, Android 17 / API 37, OrangeFox Recovery & Magisk 31.1)**.
   - Automated verification suite ([`tests/test_suite.py`](tests/test_suite.py)) covering manifest cross-checks, POSIX `sh -n` + LF auditing, `aroma-config` validation, live `review-stack.sh` preset/conflict simulations, and full packaged ZIP + nested archive audits.
-  - Complete [`README.md`](README.md), [`CHANGELOG.md`](CHANGELOG.md), and ready-to-post [`XDA_THREAD.md`](XDA_THREAD.md) BBCode template with full developer credits.
+  - Complete [`README.md`](README.md), [`CHANGELOG.md`](CHANGELOG.md), Pixel 7 Pro AMOLED Touch GUI screenshots (`docs/screenshots/`), and ready-to-post [`XDA_THREAD.md`](XDA_THREAD.md) BBCode template with full developer credits.

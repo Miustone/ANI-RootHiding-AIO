@@ -24,6 +24,7 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -310,8 +311,21 @@ def build_staging(
                 new_lines.append(line)
         mod_prop_path.write_text("\n".join(new_lines) + "\n", encoding="utf-8", newline="\n")
 
-    # 5. Write auto-generated Release Notes Markdown
+    # 5. Write auto-generated Release Notes Markdown (with Recent Changes + Upstream Table)
     ani_tag = os.environ.get("ANI_RELEASE_TAG", "latest")
+    recent_commits: list[str] = []
+    try:
+        git_out = subprocess.check_output(
+            ["git", "log", "-n", "10", "--pretty=format:- %s (`%h`)"],
+            cwd=str(manifest_path.parent),
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ).strip()
+        if git_out:
+            recent_commits = [line for line in git_out.splitlines() if line.strip()]
+    except Exception:
+        pass
+
     rn_lines = [
         f"## {config['suite_name']} — Automated Build (`{build_date}`)",
         "",
@@ -319,15 +333,23 @@ def build_staging(
         "Works in **Custom Recovery (Touch GUI)** and **Magisk / KernelSU / APatch App (Native Volume Key UI)**.",
         "",
         f"- **Build Date (UTC):** `{now.strftime('%Y-%m-%d %H:%M UTC')}`",
+        f"- **AROMA-Next-Installer (`ANI`):** `{ani_tag}`",
         f"- **Bundled Items:** `{total_modules}` Root Modules + `{total_apks}` APKs (`{human_size(total_bytes)}` payload)",
         f"- **Bundle Fingerprint:** `{fingerprint}`",
         f"- **Reference Guide:** {config['source_guide']}",
         "",
-        "### Bundled Upstream Releases",
-        "",
-        "| # | Component | Type | Upstream Repo | Version | Asset | Size | SHA-256 (prefix) |",
-        "| :---: | :--- | :---: | :--- | :---: | :--- | ---: | :--- |",
     ]
+    if recent_commits:
+        rn_lines.extend(["### Recent Changes", ""] + recent_commits + ["", "See [`CHANGELOG.md`](CHANGELOG.md) for full details.", ""])
+
+    rn_lines.extend(
+        [
+            "### Bundled Upstream Releases",
+            "",
+            "| # | Component | Type | Upstream Repo | Version | Asset | Size | SHA-256 (prefix) |",
+            "| :---: | :--- | :---: | :--- | :---: | :--- | ---: | :--- |",
+        ]
+    )
     for idx, item in enumerate(resolved_items, start=1):
         kind = "Module ZIP" if item["type"] == "module" else "APK"
         rn_lines.append(
