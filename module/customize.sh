@@ -1,7 +1,8 @@
 # ============================================================================
 # Modern Root Hiding Suite (ANI) — customize.sh
-# Orchestrates multi-module + APK installation from a single ANI flashable ZIP
-# across Magisk, KernelSU / KSU Next, APatch (BOOTMODE=1) & Recovery (BOOTMODE=0).
+# Orchestrates multi-module + APK installation and post-install automation
+# from a single ANI flashable ZIP across Magisk, KernelSU / KSU Next,
+# APatch (BOOTMODE=1) & Custom Recovery (BOOTMODE=0).
 # ============================================================================
 
 SKIPUNZIP=0
@@ -39,8 +40,7 @@ ui_print "********************************************"
 QUEUE="$AROMA_PROP_DIR/install_queue.db"
 REVIEW_PROP="$AROMA_PROP_DIR/review.prop"
 
-# Safety fallback: if somehow flashed headlessly without AROMA UI (e.g. automated CLI),
-# run probe-env + review-stack with Preset 1 (Recommended Modern Stack).
+# Safety fallback: if flashed headlessly without AROMA UI, default to Preset 1
 if [ ! -f "$QUEUE" ]; then
   ui_print "- No AROMA selection found; falling back to Recommended Modern Stack."
   mkdir -p "$AROMA_PROP_DIR"
@@ -63,8 +63,19 @@ fi
 TOTAL_ITEMS="$(read_kv "$REVIEW_PROP" "total_count")"
 META_MODE="$(read_kv "$REVIEW_PROP" "meta_mode")"
 PRESET_NAME="$(read_kv "$REVIEW_PROP" "preset_name")"
+AUTO_CLEANUP="$(read_kv "$REVIEW_PROP" "auto_cleanup")"
+AUTO_TRICKYSTORE="$(read_kv "$REVIEW_PROP" "auto_trickystore")"
+AUTO_PIF="$(read_kv "$REVIEW_PROP" "auto_pif")"
+
 [ -z "$TOTAL_ITEMS" ] && TOTAL_ITEMS=1
 [ -z "$META_MODE" ] && META_MODE="keep_helper"
+[ -z "$AUTO_CLEANUP" ] && AUTO_CLEANUP=1
+[ -z "$AUTO_TRICKYSTORE" ] && AUTO_TRICKYSTORE=1
+[ -z "$AUTO_PIF" ] && AUTO_PIF=1
+
+queue_has() {
+  grep -qE "^[0-9]+\|${1}\|" "$QUEUE" 2>/dev/null
+}
 
 # Detect active root manager CLI & modules parent directory
 ROOT_IMPL="standalone"
@@ -88,13 +99,87 @@ ui_print "- Root environment: $ROOT_IMPL (BOOTMODE=${BOOTMODE:-false})"
 ui_print "- Target modules dir: $MODULES_BASE"
 
 # ----------------------------------------------------------------------------
+# Automation 1: Pre-Install Conflict Cleanup & Magisk Safe Toggles
+# ----------------------------------------------------------------------------
+mark_conflict_remove() {
+  cid="$1"
+  creason="$2"
+  for base in /data/adb/modules /data/adb/modules_update; do
+    if [ -d "$base/$cid" ]; then
+      touch "$base/$cid/remove" 2>/dev/null || true
+      touch "$base/$cid/disable" 2>/dev/null || true
+      ui_print "  [Cleanup] Marked conflicting module '$cid' for removal ($creason)"
+    fi
+  done
+}
+
+if [ "$AUTO_CLEANUP" = "1" ]; then
+  aroma_progress 0.06 "Checking for conflicting modules..."
+  ui_print "- Running pre-install conflict cleanup..."
+
+  if queue_has "rezygisk"; then
+    mark_conflict_remove "zygisksu" "replaced by ReZygisk"
+  fi
+  if queue_has "zygisknext"; then
+    mark_conflict_remove "rezygisk" "replaced by Zygisk Next"
+  fi
+  if queue_has "treatwheel"; then
+    mark_conflict_remove "zygisk_shamiko" "replaced by Treat Wheel"
+    mark_conflict_remove "shamiko" "replaced by Treat Wheel"
+    mark_conflict_remove "zygisk_nohello" "replaced by Treat Wheel"
+    mark_conflict_remove "zygisk-assistant" "replaced by Treat Wheel"
+  fi
+  if queue_has "nohello"; then
+    mark_conflict_remove "zygisk_shamiko" "replaced by NoHello"
+    mark_conflict_remove "shamiko" "replaced by NoHello"
+    mark_conflict_remove "treat_wheel" "replaced by NoHello"
+  fi
+  if queue_has "trickystore_oss" || queue_has "trickystore"; then
+    mark_conflict_remove "oh_my_keymint" "conflicts with TrickyStore"
+    mark_conflict_remove "teesim" "conflicts with TrickyStore"
+  fi
+  if queue_has "vector"; then
+    mark_conflict_remove "zygisk_lsposed" "replaced by Vector (LSPosed)"
+    mark_conflict_remove "riru_lsposed" "replaced by Vector (LSPosed)"
+  fi
+
+  # Configure Magisk toggles automatically when Magisk SQLite CLI is available
+  if [ "$ROOT_IMPL" = "magisk" ] && command -v magisk >/dev/null 2>&1; then
+    if queue_has "rezygisk" || queue_has "zygisknext"; then
+      if magisk --sqlite "REPLACE INTO settings VALUES('zygisk',0);" >/dev/null 2>&1; then
+        ui_print "  [Magisk] Disabled built-in Zygisk (handled by standalone Zygisk module)"
+      fi
+    fi
+    if queue_has "treatwheel" || queue_has "nohello"; then
+      if magisk --sqlite "REPLACE INTO settings VALUES('denylist',0);" >/dev/null 2>&1; then
+        ui_print "  [Magisk] Set Enforce DenyList=OFF (required by Treat Wheel / NoHello)"
+      fi
+    fi
+  fi
+fi
+
+# ----------------------------------------------------------------------------
 # Helper: Install a single nested Magisk / KernelSU / APatch module ZIP
 #   1) In BOOTMODE=true, prefers the native root manager CLI in an isolated
 #      subshell so module-specific hooks/API vars work natively.
-#   2) In Recovery (BOOTMODE=false) or if native CLI fails (e.g. legacy KSU
-#      modules.img mount lock), installs directly into $MODULES_BASE/<id>
-#      following the standard Magisk/KSU/APatch module installer specification.
+#   2) In Recovery (BOOTMODE=false) or if native CLI is busy, runs standard
+#      Magisk/KSU/APatch fallback extraction + customize.sh.
+#   3) If a sub-module explicitly aborts in Recovery because it demands
+#      BOOTMODE=true (e.g. TrickyStoreOSS), stages the ZIP into
+#      $MODPATH/staged_modules/ so service.sh flashes it cleanly on first boot!
 # ----------------------------------------------------------------------------
+STAGED_MOD_DIR="$MODPATH/staged_modules"
+STAGED_MOD_COUNT=0
+
+stage_module_for_boot() {
+  src_zip="$1"
+  mod_name="$2"
+  mkdir -p "$STAGED_MOD_DIR"
+  cp -f "$src_zip" "$STAGED_MOD_DIR/$(basename "$src_zip")"
+  STAGED_MOD_COUNT=$((STAGED_MOD_COUNT + 1))
+  ui_print "  [STAGED] $mod_name requires booted Android -> will auto-flash on first boot"
+}
+
 install_submodule_fallback() {
   sub_zip="$1"
   sub_name="$2"
@@ -115,6 +200,16 @@ install_submodule_fallback() {
     return 1
   fi
 
+  # Extract customize.sh first to inspect BOOTMODE requirements & SKIPUNZIP
+  unzip -o "$sub_zip" "customize.sh" -d "$sub_work" >/dev/null 2>&1 || true
+  if [ "$BOOTMODE" != "true" ] && [ -f "$sub_work/customize.sh" ]; then
+    if grep -qE 'BOOTMODE.*!=.*true' "$sub_work/customize.sh" 2>/dev/null; then
+      rm -rf "$sub_work"
+      stage_module_for_boot "$sub_zip" "$sub_name"
+      return 0
+    fi
+  fi
+
   sub_dst="$MODULES_BASE/$sub_id"
   rm -rf "$sub_dst"
   mkdir -p "$sub_dst"
@@ -127,8 +222,6 @@ install_submodule_fallback() {
     rm -f "/data/adb/modules/$sub_id/remove" 2>/dev/null || true
   fi
 
-  # Extract customize.sh to check SKIPUNZIP before deciding whether to auto-unzip
-  unzip -o "$sub_zip" "customize.sh" -d "$sub_work" >/dev/null 2>&1 || true
   sub_skip=0
   if [ -f "$sub_work/customize.sh" ] && grep -qE '^[[:space:]]*SKIPUNZIP=1' "$sub_work/customize.sh"; then
     sub_skip=1
@@ -144,7 +237,7 @@ install_submodule_fallback() {
     cp -f "$sub_work/module.prop" "$sub_dst/module.prop"
   fi
 
-  # Execute sub-module's customize.sh in an isolated subshell
+  # Execute sub-module's customize.sh in an isolated subshell with standard helpers
   if [ -f "$sub_work/customize.sh" ]; then
     (
       export MODPATH="$sub_dst"
@@ -159,6 +252,14 @@ install_submodule_fallback() {
 
       ui_print() { echo "    | $*"; }
       abort() { echo "    ! $*"; exit 1; }
+      grep_prop() {
+        _regex="s/^${1}=//p"
+        shift
+        _files="$*"
+        [ -z "$_files" ] && _files="/system/build.prop"
+        cat $_files 2>/dev/null | dos2unix 2>/dev/null | sed -n "$_regex" | head -n 1 || \
+          grep -E "^${1}=" $_files 2>/dev/null | head -n 1 | cut -d'=' -f2- | tr -d '\r'
+      }
       set_perm() {
         chown "$2:$3" "$1" 2>/dev/null || true
         chmod "$4" "$1" 2>/dev/null || true
@@ -175,7 +276,6 @@ install_submodule_fallback() {
 
       . "$sub_work/customize.sh"
 
-      # Honor REPLACE list if defined by sub-module
       if [ -n "$REPLACE" ]; then
         for _rep in $REPLACE; do
           _target="$MODPATH${_rep}"
@@ -186,13 +286,17 @@ install_submodule_fallback() {
     )
     sub_rc=$?
     if [ "$sub_rc" -ne 0 ]; then
+      rm -rf "$sub_dst" "$sub_work"
+      if [ "$BOOTMODE" != "true" ]; then
+        ui_print "  - Recovery install failed (rc=$sub_rc); staging $sub_name for first-boot install..."
+        stage_module_for_boot "$sub_zip" "$sub_name"
+        return 0
+      fi
       ui_print "  ! customize.sh exited with status $sub_rc for $sub_name"
-      rm -rf "$sub_work"
       return "$sub_rc"
     fi
   fi
 
-  # Clean up customize.sh from installed module dir & ensure sane default perms
   rm -f "$sub_dst/customize.sh" 2>/dev/null || true
   chmod 0755 "$sub_dst" 2>/dev/null || true
   for _sh in "$sub_dst"/*.sh; do
@@ -279,7 +383,6 @@ install_or_stage_apk() {
       ui_print "  [OK] Installed APK: $apk_name"
       return 0
     fi
-    # Fallback via /data/local/tmp
     tmp_apk="/data/local/tmp/rhs_${apk_file}"
     cp -f "$apk_src" "$tmp_apk" && chmod 0644 "$tmp_apk"
     if pm install -r "$tmp_apk" >/dev/null 2>&1; then
@@ -305,8 +408,9 @@ INSTALL_LOG="$MODPATH/installed_stack.log"
 {
   printf 'Modern Root Hiding Suite (ANI) — Install Log\n'
   printf '============================================\n'
-  printf 'Preset: %s\n' "${PRESET_NAME:-Custom}"
-  printf 'Root:   %s (BOOTMODE=%s)\n\n' "$ROOT_IMPL" "${BOOTMODE:-false}"
+  printf 'Preset:     %s\n' "${PRESET_NAME:-Custom}"
+  printf 'Root:       %s (BOOTMODE=%s)\n' "$ROOT_IMPL" "${BOOTMODE:-false}"
+  printf 'Automation: cleanup=%s tricky=%s pif=%s\n\n' "$AUTO_CLEANUP" "$AUTO_TRICKYSTORE" "$AUTO_PIF"
 } > "$INSTALL_LOG"
 
 ok_mods=0
@@ -319,16 +423,15 @@ while IFS='|' read -r q_ord q_id q_type q_file q_name q_tag; do
   [ -n "$q_id" ] || continue
   step=$((step + 1))
 
-  # Compute fractional progress (0.10 -> 0.90) using integer math
-  pct=$((10 + (step * 80) / TOTAL_ITEMS))
-  [ "$pct" -gt 90 ] && pct=90
+  pct=$((10 + (step * 74) / TOTAL_ITEMS))
+  [ "$pct" -gt 84 ] && pct=84
   aroma_progress "0.$pct" "[$step/$TOTAL_ITEMS] Installing $q_name ($q_tag)..."
 
   if [ "$q_type" = "module" ]; then
     ui_print "[$step/$TOTAL_ITEMS] Flashing module: $q_name ($q_tag)"
     if install_submodule "$MODPATH/payload/modules/$q_file" "$q_name"; then
       ok_mods=$((ok_mods + 1))
-      ui_print "  [OK] $q_name installed"
+      ui_print "  [OK] $q_name processed"
       printf '[OK]   module | %-18s | %s (%s)\n' "$q_id" "$q_name" "$q_tag" >> "$INSTALL_LOG"
     else
       fail_mods=$((fail_mods + 1))
@@ -348,9 +451,64 @@ while IFS='|' read -r q_ord q_id q_type q_file q_name q_tag; do
 done < "$QUEUE"
 
 # ----------------------------------------------------------------------------
+# Automation 2: TrickyStore Base Config (Non-Destructive Seed)
+# ----------------------------------------------------------------------------
+if [ "$AUTO_TRICKYSTORE" = "1" ] && { queue_has "trickystore_oss" || queue_has "trickystore" || queue_has "tricky_addon"; }; then
+  aroma_progress 0.88 "Seeding TrickyStore base configuration..."
+  TS_DIR="/data/adb/tricky_store"
+  mkdir -p "$TS_DIR" 2>/dev/null || true
+  chmod 0755 "$TS_DIR" 2>/dev/null || true
+
+  TARGET_FILE="$TS_DIR/target.txt"
+  touch "$TARGET_FILE" 2>/dev/null || true
+  added_targets=0
+  for pkg in com.google.android.gms com.google.android.gsf com.android.vending; do
+    if ! grep -qE "^${pkg}([!?])?$" "$TARGET_FILE" 2>/dev/null; then
+      printf '%s\n' "$pkg" >> "$TARGET_FILE"
+      added_targets=$((added_targets + 1))
+    fi
+  done
+  ui_print "- [TrickyStore] Ensured core Google packages in target.txt (+$added_targets added)"
+
+  # Seed security_patch.txt if absent
+  SP_FILE="$TS_DIR/security_patch.txt"
+  if [ ! -f "$SP_FILE" ]; then
+    sys_patch="$(getprop ro.build.version.security_patch 2>/dev/null | tr -d '\r')"
+    if [ -n "$sys_patch" ]; then
+      printf 'all=%s\n' "$sys_patch" > "$SP_FILE"
+      ui_print "- [TrickyStore] Created security_patch.txt (all=$sys_patch)"
+    else
+      printf 'system=prop\n' > "$SP_FILE"
+      ui_print "- [TrickyStore] Created security_patch.txt (system=prop)"
+    fi
+  fi
+
+  # Enable Tricky Addon's built-in security_patch auto-config if Tricky Addon is installed
+  if queue_has "tricky_addon"; then
+    touch "$TS_DIR/security_patch_auto_config" 2>/dev/null || true
+    ui_print "- [TrickyStore] Enabled Tricky Addon auto security-patch sync"
+  fi
+
+  touch "$MODPATH/.seed_tricky_once"
+fi
+
+# ----------------------------------------------------------------------------
+# Automation 3: Schedule First-Boot Play Integrity Fingerprint Fetch
+# ----------------------------------------------------------------------------
+PENDING_BOOT_TASKS=0
+[ "$STAGED_MOD_COUNT" -gt 0 ] && PENDING_BOOT_TASKS=1
+[ "$STAGED_APK_COUNT" -gt 0 ] && PENDING_BOOT_TASKS=1
+
+if [ "$AUTO_PIF" = "1" ] && { queue_has "pif_fork" || queue_has "pif_inject"; }; then
+  touch "$MODPATH/.run_pif_once"
+  PENDING_BOOT_TASKS=1
+  ui_print "- [Auto-PIF] Scheduled one-shot fingerprint fetch on first boot"
+fi
+
+# ----------------------------------------------------------------------------
 # Preserve Lightweight Manifest & Strip Heavy Payload / Installer Bloat
 # ----------------------------------------------------------------------------
-aroma_progress 0.93 "Cleaning up temporary payloads..."
+aroma_progress 0.94 "Cleaning up temporary payloads..."
 [ -f "$MODPATH/payload/manifest.prop" ] && cp -f "$MODPATH/payload/manifest.prop" "$MODPATH/manifest.prop"
 [ -f "$MODPATH/payload/catalog.db" ] && cp -f "$MODPATH/payload/catalog.db" "$MODPATH/catalog.db"
 
@@ -359,12 +517,11 @@ rm -rf "$MODPATH/payload" "$MODPATH/META-INF" 2>/dev/null || true
 # Configure self-cleanup mode if requested by user
 if [ "$META_MODE" = "self_clean" ]; then
   touch "$MODPATH/.self_clean"
-  if [ "$STAGED_APK_COUNT" -eq 0 ] && [ "$BOOTMODE" = "true" ]; then
-    # Nothing needs to run on boot; mark meta-module for clean removal on reboot
+  if [ "$PENDING_BOOT_TASKS" = "0" ] && [ "$BOOTMODE" = "true" ]; then
     touch "$MODPATH/remove"
     ui_print "- Self-cleanup enabled: meta-module will remove itself on reboot."
   else
-    ui_print "- Self-cleanup enabled: meta-module will auto-remove after first-boot APK install."
+    ui_print "- Self-cleanup enabled: meta-module will auto-remove after first-boot automation."
   fi
 fi
 
@@ -376,7 +533,8 @@ aroma_progress 1.00 "Stack installation complete!"
 ui_print "********************************************"
 ui_print "  Done! Modules: $ok_mods OK / $fail_mods failed"
 ui_print "        APKs:    $ok_apks OK / $fail_apks failed"
-[ "$STAGED_APK_COUNT" -gt 0 ] && ui_print "  ($STAGED_APK_COUNT APK(s) will auto-install after reboot)"
+[ "$STAGED_MOD_COUNT" -gt 0 ] && ui_print "  ($STAGED_MOD_COUNT module(s) staged for first-boot flash)"
+[ "$STAGED_APK_COUNT" -gt 0 ] && ui_print "  ($STAGED_APK_COUNT APK(s) staged for first-boot install)"
 ui_print "  Please reboot to activate all modules."
 ui_print "********************************************"
 

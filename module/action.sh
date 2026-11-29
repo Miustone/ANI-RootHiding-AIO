@@ -20,13 +20,12 @@ echo "--- Active Modules in /data/adb/modules ---"
 for d in /data/adb/modules/*; do
   [ -d "$d" ] || continue
   [ -f "$d/module.prop" ] || continue
-  mid="$(grep '^id=' "$d/module.prop" | head -n1 | cut -d'=' -f2- | tr -d '\r')"
   mname="$(grep '^name=' "$d/module.prop" | head -n1 | cut -d'=' -f2- | tr -d '\r')"
   mver="$(grep '^version=' "$d/module.prop" | head -n1 | cut -d'=' -f2- | tr -d '\r')"
   state="ACTIVE"
   [ -f "$d/disable" ] && state="DISABLED"
   [ -f "$d/remove" ] && state="REMOVING"
-  printf '  [%-8s] %-24s (%s)\n' "$state" "$mname" "$mver"
+  printf '  [%-8s] %-26s (%s)\n' "$state" "$mname" "$mver"
 done
 
 echo ""
@@ -34,26 +33,59 @@ echo "--- TrickyStore Quick Check ---"
 TS_DIR="/data/adb/tricky_store"
 if [ -d "$TS_DIR" ]; then
   if [ -f "$TS_DIR/keybox.xml" ]; then
-    echo "  keybox.xml: PRESENT ($(wc -c < "$TS_DIR/keybox.xml" | tr -d ' ') bytes)"
+    echo "  keybox.xml:     PRESENT ($(wc -c < "$TS_DIR/keybox.xml" | tr -d ' ') bytes)"
   else
-    echo "  keybox.xml: MISSING (configure via Tricky Addon WebUI)"
+    echo "  keybox.xml:     MISSING (import via Tricky Addon WebUI for Strong Integrity)"
   fi
   if [ -f "$TS_DIR/target.txt" ]; then
     tcnt="$(grep -cve '^[[:space:]]*$' -e '^[[:space:]]*#' "$TS_DIR/target.txt" 2>/dev/null || echo 0)"
-    echo "  target.txt: $tcnt target package(s)"
+    echo "  target.txt:     $tcnt target package(s)"
   else
-    echo "  target.txt: MISSING (configure via Tricky Addon WebUI)"
+    echo "  target.txt:     MISSING"
+  fi
+  if [ -f "$TS_DIR/security_patch.txt" ]; then
+    echo "  security_patch: $(head -n1 "$TS_DIR/security_patch.txt" | tr -d '\r')"
+  else
+    echo "  security_patch: MISSING"
   fi
 else
   echo "  /data/adb/tricky_store not found"
 fi
 
 echo ""
-echo "--- Staged APKs ---"
-if [ -d "$MODDIR/staged_apks" ]; then
-  echo "  Pending first-boot APKs found in $MODDIR/staged_apks"
+echo "--- Play Integrity Fingerprint Check ---"
+PIF_DIR="/data/adb/modules/playintegrityfix"
+if [ -f "$PIF_DIR/custom.pif.json" ]; then
+  echo "  custom.pif.json: PRESENT"
+elif [ -f "$PIF_DIR/pif.json" ]; then
+  echo "  pif.json:        PRESENT"
+elif [ -f /data/adb/pif.json ]; then
+  echo "  /data/adb/pif.json: PRESENT"
 else
-  echo "  None pending (all APKs installed or none selected)"
+  echo "  PIF JSON:        Not yet generated (run PIF Action or wait for first online boot)"
+fi
+
+echo ""
+echo "--- Pending First-Boot Automation ---"
+pending=0
+if [ -d "$MODDIR/staged_modules" ]; then
+  echo "  Staged modules pending in $MODDIR/staged_modules"
+  pending=1
+fi
+if [ -d "$MODDIR/staged_apks" ]; then
+  echo "  Staged APKs pending in $MODDIR/staged_apks"
+  pending=1
+fi
+if [ -f "$MODDIR/.run_pif_once" ]; then
+  echo "  Auto-PIF fetch pending (runs on next online boot)"
+  pending=1
+fi
+[ "$pending" = "0" ] && echo "  None pending (all automated tasks complete)"
+
+if [ -f "$MODDIR/boot_automation.log" ]; then
+  echo ""
+  echo "--- Last Boot Automation Log ---"
+  tail -n 10 "$MODDIR/boot_automation.log"
 fi
 
 echo ""

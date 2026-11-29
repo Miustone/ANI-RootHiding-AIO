@@ -1,92 +1,119 @@
 # Modern Root Hiding Suite (`RootHiding-ANI`)
 
-> **All-in-One AROMA-Next-Installer (`ANI`)** repository that dynamically fetches the latest upstream releases of the **Modern Root Hiding Stack** and packages them — together with **[AROMA-Next-Installer (`ANI`)](https://github.com/Miustone/AROMA-Next-Installer)** via **[`Miustone/aroma-next-action@v1`](https://github.com/Miustone/aroma-next-action)** — into **one single flashable ZIP**.
+> **One Single Flashable ZIP** for the entire **Modern Root Hiding Stack** — powered by **[AROMA-Next-Installer (`ANI`)](https://github.com/Miustone/AROMA-Next-Installer)** and **[`Miustone/aroma-next-action@v1`](https://github.com/Miustone/aroma-next-action)**.
+>
+> **Zero third-party ZIPs, zero APKs, and zero ANI binaries are committed to Git.**
+> GitHub Actions automatically checks every upstream repository daily, fetches fresh official releases on the fly, verifies every archive, packages one universal flashable ZIP, and publishes updated Releases with SHA-256 checksums.
 
-**Zero third-party ZIPs, zero APKs, and zero ANI binaries are committed to Git.**
-GitHub Actions automatically checks upstream repositories daily, downloads fresh releases on the fly, verifies every archive, packages a single universal flashable ZIP, and publishes an updated GitHub Release with full SHA-256 checksums and version matrix.
-
-Inspired by the XDA guide:
-*[GUIDE] Modern root hiding: when the app plays dirty, you play dirtier* (`xdaforums.com/t/4788494`).
+Inspired by the XDA Forums guide:
+**[GUIDE] Modern root hiding: when the app plays dirty, you play dirtier** (`xdaforums.com/t/4788494`).
 
 ---
 
-## Highlights
+## Key Features
 
-- **One Single Flashable ZIP** — works identically in:
-  - **Custom Recovery (`BOOTMODE=0`)**: 60–120Hz Material 3 You Touch GUI (TWRP / OrangeFox / AERA)
-  - **Magisk / KernelSU / KSU Next / APatch App (`BOOTMODE=1`)**: ANI's native C Volume Key Selector
-- **Zero-Bloat Git Repository**:
-  - `scripts/fetch_modules.py` fetches every upstream module & APK from official GitHub Releases during CI
-  - `Miustone/aroma-next-action@v1` injects the latest ANI binaries (`arm64` + `arm32`) & UI assets dynamically
-  - Daily scheduled GitHub Action (`04:00 UTC`) only cuts a new build when an upstream release or ANI actually changed
-- **1-Tap Presets + Full Custom Stack Builder**:
-  1. **Recommended Modern Stack** — `ReZygisk` + `Treat Wheel` + `TrickyStore OSS` + `Tricky Addon` + `Play Integrity Fork` + `VBMeta Disguiser` + `HMA-OSS` *(+ auto `SUSFS` if SUSFS GKI kernel detected, + auto `KsuWebUI` on Magisk)*
-  2. **Paranoid Banking / Full Stack** — Recommended + `Vector (LSPosed)` + `IsolPolicy` + `SettingsFirewall` + `VPN Hide (Zygisk + App)`
+- **Single Universal Flashable ZIP (`BOOTMODE=0` & `BOOTMODE=1`):**
+  - **Custom Recovery (TWRP / OrangeFox / AERA):** 60–120Hz Material 3 You Touch GUI + built-in **AROMA-Next-Filemanager (`ANF`)** shortcut for `/data/adb/modules`.
+  - **Magisk / KernelSU / KSU Next / APatch App:** ANI's native C Volume Key Selector using the **exact same `aroma-config`**.
+- **Zero-Bloat Auto-Updating CI Pipeline:**
+  - Only pure source scripts & [`modules.json`](modules.json) live in Git.
+  - Scheduled daily GitHub Actions (`04:00 UTC`) compare every upstream release tag + `AROMA-Next-Installer` tag and rebuild **only when something upstream actually changed**.
+  - Live version tags are written into `payload/manifest.prop` at build time so the installer UI always displays the exact bundled version of every module.
+- **1-Tap Presets + Full Custom Stack Builder:**
+  1. **Recommended Modern Stack** — `ReZygisk` + `Treat Wheel` + `TrickyStore OSS` + `Tricky Addon` + `Play Integrity Fork` + `VBMeta Disguiser` + `HMA-OSS` *(+ auto `SUSFS` if a SUSFS GKI kernel is detected, + auto `KsuWebUI` on Magisk)*
+  2. **Paranoid Banking / Full Stack** — Recommended + `Vector (LSPosed)` + `IsolPolicy` + `SettingsFirewall` + `VPN Hide (Zygisk + Manager APK)`
   3. **Minimal Play Integrity** — `ReZygisk` + `TrickyStore OSS` + `Tricky Addon` + `Play Integrity Fork`
-  4. **Custom Stack Builder** — Hand-pick every single layer & mutually exclusive alternative (`ReZygisk` vs `Zygisk Next`, `Treat Wheel` vs `NoHello`, `TrickyStore OSS` vs `TrickyStore`, `PIF Fork` vs `PIF Inject`)
-- **Strict Dependency Ordering & Live Compatibility Warnings** — prevents accidental conflicts and warns if e.g. `Treat Wheel` is chosen without `ReZygisk` or `SUSFS` without a SUSFS kernel.
-- **Automatic APK Handling** — installs selected Xposed/WebUI APKs live via `pm install -r -S` when flashed in a Root Manager app, or stages them via a one-shot `service.sh` for automatic first-boot installation when flashed in Recovery.
-- **Zero Residual Bloat** — strips all temporary payload ZIPs and `META-INF/` after flashing; optional self-removal mode if you want zero extra meta-module left behind.
+  4. **Custom Stack Builder** — Hand-pick every single layer and mutually exclusive alternative (`ReZygisk` vs `Zygisk Next`, `Treat Wheel` vs `NoHello`, `TrickyStore OSS` vs `TrickyStore`, `PIF Fork` vs `PIF Inject`) with real-time compatibility warnings.
+- **Built-In Post-Install Automation (all toggleable in Custom Mode, ON by default in Presets):**
+  - **Auto-Cleanup of Conflicting Modules & Magisk Toggles:** Marks superseded/conflicting modules (`zygisksu` vs `rezygisk`, `shamiko`/`zygisk-assistant`/`nohello` vs `treat_wheel`, `zygisk_lsposed`/`riru_lsposed` vs `zygisk_vector`, `oh_my_keymint`/`teesim` vs `tricky_store`) for clean removal and automatically sets Magisk `zygisk=0` and `denylist=0` (Enforce DenyList OFF) when appropriate.
+  - **TrickyStore Base Seeding (Non-Destructive):** Creates `/data/adb/tricky_store/`, ensures core Google packages (`com.google.android.gms`, `com.google.android.gsf`, `com.android.vending`) are present in `target.txt` without touching existing user entries, writes `security_patch.txt`, and enables Tricky Addon's `security_patch_auto_config`.
+  - **First-Boot Auto-PIF Fingerprint Fetch:** Runs `autopif4.sh -m` / `autopif.sh` / `action.sh` once after the first online boot so Play Integrity has a fresh fingerprint automatically.
+  - **Recovery-Safe Module & APK Staging:** If flashed in Recovery (`BOOTMODE=0`), any APK or `BOOTMODE=true`-only module (such as `TrickyStoreOSS`) is automatically staged and installed cleanly on first boot via [`service.sh`](module/service.sh).
+  - **Zero Residual Bloat:** Strips `payload/` and `META-INF/` after installation. Includes a lightweight [`action.sh`](module/action.sh) stack status checker — or choose **Self-Remove After Boot** for zero extra module footprint.
 
 ---
 
-## Bundled Upstream Stack (`modules.json`)
+## Bundled Stack & Credits
 
-Every version number shown inside the ANI installer UI is populated dynamically at build time from `payload/manifest.prop`:
+All upstream modules and APKs are downloaded unmodified from their official GitHub Releases during CI and remain the work of their respective authors:
 
-| Layer | Component | Type | Upstream Repository |
-| :--- | :--- | :---: | :--- |
-| **1. Kernel Stealth** | SUSFS for KernelSU *(GKI SUSFS only)* | Module | [`sidex15/susfs4ksu-module`](https://github.com/sidex15/susfs4ksu-module) |
-| **2. Zygisk** | ReZygisk *(Recommended)* | Module | [`PerformanC/ReZygisk`](https://github.com/PerformanC/ReZygisk) |
-| **2. Zygisk (Alt)** | Zygisk Next | Module | [`Dr-TSNG/ZygiskNext`](https://github.com/Dr-TSNG/ZygiskNext) |
-| **3. Root Hider** | Treat Wheel *(for ReZygisk)* | Module | [`PerformanC/Treat-Wheel-Zygisk`](https://github.com/PerformanC/Treat-Wheel-Zygisk) |
-| **3. Root Hider (Alt)** | NoHello | Module | [`MhmRdd/NoHello`](https://github.com/MhmRdd/NoHello) |
-| **4a. Attestation** | TrickyStore OSS *(Recommended)* | Module | [`beakthoven/TrickyStoreOSS`](https://github.com/beakthoven/TrickyStoreOSS) |
-| **4a. Attestation (Alt)** | TrickyStore Official | Module | [`5ec1cff/TrickyStore`](https://github.com/5ec1cff/TrickyStore) |
-| **4b. Attestation UI** | Tricky Addon (WebUI) | Module | [`KOWX712/Tricky-Addon-Update-Target-List`](https://github.com/KOWX712/Tricky-Addon-Update-Target-List) |
-| **4c. Play Integrity** | Play Integrity Fork *(osm0sis)* | Module | [`osm0sis/PlayIntegrityFork`](https://github.com/osm0sis/PlayIntegrityFork) |
-| **4c. Play Integrity (Alt)** | Play Integrity Fix *(KOWX712)* | Module | [`KOWX712/PlayIntegrityFix`](https://github.com/KOWX712/PlayIntegrityFix) |
-| **4d. Boot State** | VBMeta Disguiser | Module | [`Astoritin/VBMetaDisguiser`](https://github.com/Astoritin/VBMetaDisguiser) |
-| **5. App Visibility** | HideMyApplist-OSS (Zygisk) | Module | [`frknkrc44/HMA-OSS`](https://github.com/frknkrc44/HMA-OSS) |
-| **5. Hooking** | Vector (LSPosed Successor) | Module | [`JingMatrix/Vector`](https://github.com/JingMatrix/Vector) |
-| **5. Network** | VPN Hide (Zygisk Core) | Module | [`okhsunrog/vpnhide`](https://github.com/okhsunrog/vpnhide) |
-| **6. Xposed APK** | IsolPolicy | APK | [`MhmRdd/Isolation-Policy`](https://github.com/MhmRdd/Isolation-Policy) |
-| **6. Xposed APK** | SettingsFirewall | APK | [`canyie/SettingsFirewall`](https://github.com/canyie/SettingsFirewall) |
-| **6. Xposed APK** | VPN Hide Manager | APK | [`okhsunrog/vpnhide`](https://github.com/okhsunrog/vpnhide) |
-| **6. Utility APK** | KsuWebUI Standalone *(for Magisk)* | APK | [`5ec1cff/KsuWebUIStandalone`](https://github.com/5ec1cff/KsuWebUIStandalone) |
+| Layer | Component | Type | Upstream Repository | Author / Maintainer |
+| :--- | :--- | :---: | :--- | :--- |
+| **1. Kernel Stealth** | SUSFS for KernelSU *(GKI SUSFS only)* | Module | [`sidex15/susfs4ksu-module`](https://github.com/sidex15/susfs4ksu-module) | **sidex15** & **simonpunk** |
+| **2. Zygisk** | ReZygisk *(Recommended)* | Module | [`PerformanC/ReZygisk`](https://github.com/PerformanC/ReZygisk) | **The PerformanC Organization** |
+| **2. Zygisk (Alt)** | Zygisk Next | Module | [`Dr-TSNG/ZygiskNext`](https://github.com/Dr-TSNG/ZygiskNext) | **Dr-TSNG / LSPosed Developers** |
+| **3. Root Hider** | Treat Wheel *(for ReZygisk)* | Module | [`PerformanC/Treat-Wheel-Zygisk`](https://github.com/PerformanC/Treat-Wheel-Zygisk) | **ThePedroo** & **PerformanC** |
+| **3. Root Hider (Alt)** | NoHello | Module | [`MhmRdd/NoHello`](https://github.com/MhmRdd/NoHello) | **MhmRdd** |
+| **4a. Attestation** | TrickyStore OSS *(Recommended)* | Module | [`beakthoven/TrickyStoreOSS`](https://github.com/beakthoven/TrickyStoreOSS) | **beakthoven** |
+| **4a. Attestation (Alt)** | TrickyStore Official | Module | [`5ec1cff/TrickyStore`](https://github.com/5ec1cff/TrickyStore) | **5ec1cff**, **aviraxp** & **Cyberenchanter** |
+| **4b. Attestation UI** | Tricky Addon (WebUI) | Module | [`KOWX712/Tricky-Addon-Update-Target-List`](https://github.com/KOWX712/Tricky-Addon-Update-Target-List) | **KOWX712** |
+| **4c. Play Integrity** | Play Integrity Fork | Module | [`osm0sis/PlayIntegrityFork`](https://github.com/osm0sis/PlayIntegrityFork) | **osm0sis** & **chiteroman** |
+| **4c. Play Integrity (Alt)** | Play Integrity Fix (`inject_s`) | Module | [`KOWX712/PlayIntegrityFix`](https://github.com/KOWX712/PlayIntegrityFix) | **KOWX712** & **chiteroman** |
+| **4d. Boot State** | VBMeta Disguiser | Module | [`Astoritin/VBMetaDisguiser`](https://github.com/Astoritin/VBMetaDisguiser) | **Astoritin** |
+| **5. App Visibility** | HideMyApplist-OSS (Zygisk) | Module | [`frknkrc44/HMA-OSS`](https://github.com/frknkrc44/HMA-OSS) | **frknkrc44** *(fork of Dr-TSNG's HMA)* |
+| **5. Hooking** | Vector (LSPosed Successor) | Module | [`JingMatrix/Vector`](https://github.com/JingMatrix/Vector) | **JingMatrix** & **LSPosed Developers** |
+| **5. Network** | VPN Hide (Zygisk Core) | Module | [`okhsunrog/vpnhide`](https://github.com/okhsunrog/vpnhide) | **okhsunrog** |
+| **6. Xposed APK** | IsolPolicy | APK | [`MhmRdd/Isolation-Policy`](https://github.com/MhmRdd/Isolation-Policy) | **MhmRdd** |
+| **6. Xposed APK** | SettingsFirewall | APK | [`canyie/SettingsFirewall`](https://github.com/canyie/SettingsFirewall) | **canyie** |
+| **6. Xposed APK** | VPN Hide Manager | APK | [`okhsunrog/vpnhide`](https://github.com/okhsunrog/vpnhide) | **okhsunrog** |
+| **6. Utility APK** | KsuWebUI Standalone *(for Magisk)* | APK | [`5ec1cff/KsuWebUIStandalone`](https://github.com/5ec1cff/KsuWebUIStandalone) | **5ec1cff** |
 
-Want to add, remove, or swap a module? Edit [`modules.json`](modules.json) (and add its checkbox/radio entry to `module/META-INF/com/google/android/aroma-config` + `review-stack.sh`), push to `main`, and GitHub Actions automatically builds a fresh ZIP!
+### Installer Engine & Ecosystem Credits
+
+- **[Miustone](https://github.com/Miustone)** — Creator of **[AROMA-Next-Installer (`ANI`)](https://github.com/Miustone/AROMA-Next-Installer)**, **AROMA-Next-Filemanager (`ANF`)**, and **[`aroma-next-action`](https://github.com/Miustone/aroma-next-action)**.
+- **Ahmad Amarullah (`amarullz`)** — Original creator of AROMA Installer.
+- **XDA Forums Community & Author of Thread `4788494`** — For compiling and maintaining *[GUIDE] Modern root hiding: when the app plays dirty, you play dirtier*.
+
+---
+
+## Automated vs. Manual Steps
+
+### Handled Automatically by `RootHiding-ANI`
+- Fetching the latest upstream releases & building one verified flashable ZIP
+- Probing root manager (Magisk / KernelSU / APatch) and SUSFS kernel support
+- Cleaning up conflicting legacy modules (`Shamiko`, `ZygiskNext`/`ReZygisk`, `LSPosed`, `oh_my_keymint`, `teesim`)
+- Adjusting Magisk built-in Zygisk (`OFF`) & Enforce DenyList (`OFF` for Treat Wheel / NoHello)
+- Installing all selected modules in strict dependency order + live/first-boot APK installation
+- Seeding `/data/adb/tricky_store/target.txt` (GMS, GSF, Play Store) & `security_patch.txt` + Tricky Addon auto-config
+- Running the initial Play Integrity fingerprint fetch (`autopif4.sh` / `autopif.sh`) on first online boot
+
+### Remaining User-Specific Steps (After Reboot)
+1. **Add your sensitive/banking apps** to your Root Manager DenyList (Magisk) or keep *Unmount by default* enabled (KernelSU / APatch), and select them in **Tricky Addon WebUI** *(or KsuWebUI on Magisk)*.
+2. **Import a valid `keybox.xml`** in **Tricky Addon WebUI** if you need **Strong Integrity** *(valid keyboxes cannot be bundled in a public ZIP as Google revokes public keyboxes quickly)*.
+3. **Configure HMA-OSS** with a Blacklist template hiding your root/mod apps from your chosen banking apps.
+4. **If you chose the Paranoid / Full preset:** enable **IsolPolicy**, **SettingsFirewall**, and **VPN Hide** inside **Vector (LSPosed)** and assign their scopes (*System Framework* + target apps).
+5. **Clear app data / cache** of any banking app that previously cached a root detection before re-testing.
 
 ---
 
 ## How the Zero-Bloat CI Pipeline Works
 
 ```text
-  Git Repo (~12 pure text files)       Upstream GitHub Releases (18 items)
-  ├─ modules.json                      ├─ PerformanC/ReZygisk, Treat-Wheel
-  ├─ module/META-INF/.../aroma-config  ├─ beakthoven/TrickyStoreOSS, osm0sis/PIF
-  ├─ module/customize.sh               ├─ frknkrc44/HMA-OSS, JingMatrix/Vector, ...
-  └─ scripts/fetch_modules.py          └─ + Miustone/AROMA-Next-Installer (ANI)
-                   │                                     │
-                   └──────────► GitHub Actions ◄─────────┘
-                                 1. check_updates.py (skip if unchanged on cron)
-                                 2. fetch_modules.py -> build/module/payload/
-                                 3. Miustone/aroma-next-action@v1
-                                 4. tests/test_suite.py
-                                 5. Publish dist/RootHiding-Suite-ANI.zip + SHA256SUMS.txt
+  Tiny Git Repo (~16 pure text files)     Official Upstream GitHub Releases (18 items)
+  ├─ modules.json                         ├─ PerformanC (ReZygisk, Treat Wheel)
+  ├─ module/META-INF/.../aroma-config     ├─ beakthoven (TrickyStoreOSS), osm0sis (PIF)
+  ├─ module/customize.sh & service.sh     ├─ frknkrc44 (HMA-OSS), JingMatrix (Vector), ...
+  └─ scripts/fetch_modules.py             └─ + Miustone/AROMA-Next-Installer (ANI)
+                   │                                         │
+                   └────────────► GitHub Actions ◄───────────┘
+                                   1. check_updates.py (skip cron if nothing changed)
+                                   2. fetch_modules.py -> build/module/payload/
+                                   3. Miustone/aroma-next-action@v1
+                                   4. tests/test_suite.py (POSIX + ZIP + nested audit)
+                                   5. Publish dist/RootHiding-Suite-ANI.zip + SHA256SUMS
 ```
 
 ---
 
 ## Building Locally
 
-Requires **Python 3.10+** (standard library only, no `pip install` needed):
+Requires **Python 3.10+** (standard library only — zero `pip` dependencies):
 
 ```bash
 # 1. Fetch all upstream modules & APKs into build/module/
 python3 scripts/fetch_modules.py --cache-dir build/cache
 
-# 2. (Optional) Download Miustone/aroma-next-action packager locally and build the final ZIP
+# 2. Fetch Miustone/aroma-next-action packager and build the final ZIP
 curl -sL https://raw.githubusercontent.com/Miustone/aroma-next-action/main/scripts/package.py -o build/ani_package.py
 python3 build/ani_package.py \
   --source-dir build/module \
@@ -95,33 +122,21 @@ python3 build/ani_package.py \
   --architectures arm64,arm32 \
   --output-zip dist/RootHiding-Suite-ANI.zip
 
-# 3. Verify everything
+# 3. Run full automated test & ZIP audit suite
 python3 tests/test_suite.py --zip dist/RootHiding-Suite-ANI.zip
 ```
 
-*(Set `GITHUB_TOKEN` in your environment if you run local builds repeatedly to avoid GitHub's 60 req/hr unauthenticated API limit.)*
+*(Set `GITHUB_TOKEN` in your shell to avoid GitHub's 60 req/hr unauthenticated API limit.)*
 
 ---
 
-## Post-Flash Quick Checklist
+## Documentation & Templates
 
-Flashing the ZIP installs and orders all modules/APKs automatically. After rebooting once, complete these configuration steps (which are device/app-specific and cannot be hardcoded):
-
-1. **Root Manager (Magisk / KSU / APatch):**
-   - Disable Magisk's built-in Zygisk if you flashed `ReZygisk` or `Zygisk Next`.
-   - With **Treat Wheel**, leave *Enforce DenyList* **OFF**, and add your target banking/sensitive apps to the DenyList (or rely on KernelSU unmount).
-2. **TrickyStore & Play Integrity:**
-   - Open **Tricky Addon WebUI** (directly in KernelSU/APatch, or via **KsuWebUI Standalone** on Magisk).
-   - Select your target apps (`target.txt`), set Security Patch date, and import a valid `keybox.xml` if Strong Integrity is required.
-   - Run Play Integrity Fork's Action button if you need a fresh fingerprint (`pif.json`).
-3. **HMA-OSS & Vector (if installed):**
-   - Create a Blacklist template in **HMA-OSS** hiding root managers/modding tools and apply it to sensitive apps.
-   - In **Vector (LSPosed)**, enable scopes (typically *System Framework*) for `IsolPolicy`, `SettingsFirewall`, and `VPN Hide`.
-4. **Clear Cache / App Data** of any banking app that previously detected root before testing again.
-
----
+- [`CHANGELOG.md`](CHANGELOG.md) — Project changelog & release history
+- [`XDA_THREAD.md`](XDA_THREAD.md) — Ready-to-post XDA Forums BBCode OP template with full credits
+- [`modules.json`](modules.json) — Declarative upstream module manifest
 
 ## License
 
-Apache License 2.0 — see [`LICENSE`](LICENSE).
-All third-party modules and APKs fetched dynamically during CI remain under their respective upstream authors' licenses.
+Licensed under the **Apache License 2.0** — see [`LICENSE`](LICENSE).
+All third-party modules and APKs dynamically bundled at build time remain subject to their respective upstream open-source or distribution licenses.

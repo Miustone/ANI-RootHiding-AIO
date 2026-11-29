@@ -139,6 +139,7 @@ def test_review_simulation(manifest: dict) -> None:
         assert "|susfs4ksu|" not in queue
         rprop = (tdir / "review.prop").read_text(encoding="utf-8")
         assert "warn_count=0" in rprop, f"Expected 0 warnings for Preset 1:\n{rprop}"
+        assert "auto_cleanup=1" in rprop and "auto_trickystore=1" in rprop and "auto_pif=1" in rprop
 
         # 2. Preset 2 (Paranoid Banking -> includes Vector + IsolPolicy + SettingsFirewall + VPN Hide)
         (tdir / "preset.prop").write_text("selected=2\n", encoding="utf-8", newline="\n")
@@ -148,7 +149,7 @@ def test_review_simulation(manifest: dict) -> None:
         for expected in ("|vector|", "|isolpolicy|", "|settingsfirewall|", "|vpnhide_zygisk|", "|vpnhide_apk|"):
             assert expected in queue2, f"Preset 2 missing {expected}"
 
-        # 3. Preset 4 (Custom with intentional conflict: Treat Wheel + ZygiskNext + SUSFS on non-SUSFS)
+        # 3. Preset 4 (Custom with intentional conflict + selective automation toggles)
         (tdir / "preset.prop").write_text("selected=4\n", encoding="utf-8", newline="\n")
         (tdir / "custom_core.prop").write_text(
             "susfs4ksu=1\nzygisk=zygisknext\nhider=treatwheel\nattestation=none\nintegrity=pif_fork\n",
@@ -157,7 +158,8 @@ def test_review_simulation(manifest: dict) -> None:
         )
         (tdir / "custom_extras.prop").write_text(
             "tricky_addon=1\nvbmeta_disguiser=0\nhma_oss=0\nvector=0\nvpnhide_zygisk=0\n"
-            "isolpolicy=1\nsettingsfirewall=0\nvpnhide_apk=0\nksuwebui=0\nmeta_mode=self_clean\n",
+            "isolpolicy=1\nsettingsfirewall=0\nvpnhide_apk=0\nksuwebui=0\n"
+            "auto_cleanup=1\nauto_trickystore=0\nauto_pif=1\nmeta_mode=self_clean\n",
             encoding="utf-8",
             newline="\n",
         )
@@ -167,6 +169,7 @@ def test_review_simulation(manifest: dict) -> None:
         m_warn = re.search(r"warn_count=(\d+)", rprop4)
         assert m_warn and int(m_warn.group(1)) >= 4, f"Expected >=4 warnings for intentional conflict:\n{rprop4}"
         assert "meta_mode=self_clean" in rprop4
+        assert "auto_cleanup=1" in rprop4 and "auto_trickystore=0" in rprop4 and "auto_pif=1" in rprop4
 
     print("[PASS] review-stack.sh live simulation (Presets 1, 2, and Custom conflict detection)")
 

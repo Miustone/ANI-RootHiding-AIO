@@ -133,9 +133,13 @@ if prop("preset.prop", "selected") == "4" then
       "settingsfirewall", "SettingsFirewall (" + prop("manifest.prop", "ver_settingsfirewall") + ")",     "Xposed: hide Dev Options, ADB & USB debugging",  "check",
       "vpnhide_apk",      "VPN Hide Manager (" + prop("manifest.prop", "ver_vpnhide_apk") + ")",          "Xposed: system_server VPN hider + UI",           "check",
       "ksuwebui",         "KsuWebUI Standalone (" + prop("manifest.prop", "ver_ksuwebui") + ")",          "WebUI host app (recommended for Magisk users)",  "check",
+    "automation", "Post-Install Automation (Recommended)", "", "group",
+      "auto_cleanup",     "Auto-Cleanup Conflicting Modules & Toggles", "Removes conflicting Shamiko/Zygisk/LSPosed & disables Magisk built-in Zygisk", "check.checked",
+      "auto_trickystore", "Auto-Seed TrickyStore Base Config",          "Creates target.txt (GMS/Play Store/GSF) & security_patch auto-config",          "check.checked",
+      "auto_pif",         "Auto-Fetch PIF Fingerprint on First Boot",   "Runs Play Integrity Fork/Fix autopif once after boot when online",              "check.checked",
     "meta_mode", "Meta-Module Footprint", "", "group",
       "keep_helper", "Keep Status Helper (action.sh) [Recommended]", "Zero overlay, lets you inspect stack status anytime", "select.selected",
-      "self_clean",  "Self-Remove After Boot",                       "Removes meta-module automatically after APK staging", "select"
+      "self_clean",  "Self-Remove After Boot",                       "Removes meta-module automatically after first-boot automation", "select"
   );
 endif;
 
@@ -217,12 +221,15 @@ ini_set("icon_next", "@finish");
 checkviewbox(
   "Installation Complete",
   "<#selectbg_g><b>Modern Root Hiding Stack Installed!</b></#>\n\n" +
-  "<b>Quick Post-Reboot Checklist:</b>\n" +
+  "<b>Already Automated For You:</b>\n" +
+  "<*>Conflicting legacy modules cleaned up & Magisk Zygisk/DenyList toggles adjusted.</*>\n" +
+  "<*>TrickyStore core target.txt (GMS/Play Store/GSF) & security_patch seeded.</*>\n" +
+  "<*>Initial Play Integrity fingerprint fetch scheduled on first online boot.</*>\n\n" +
+  "<b>Remaining User-Specific Steps (After Reboot):</b>\n" +
   "<*><b>1. Reboot once</b> so all newly flashed modules activate.</*>\n" +
-  "<*><b>2. Root Manager:</b> Disable built-in Zygisk (ReZygisk/ZygiskNext handles it). For Treat Wheel, keep Enforce DenyList OFF and add target apps to DenyList.</*>\n" +
-  "<*><b>3. TrickyStore:</b> Open <b>Tricky Addon WebUI</b> (or KsuWebUI on Magisk) to configure <i>target.txt</i>, set Security Patch, and import a valid keybox if needed.</*>\n" +
-  "<*><b>4. HMA-OSS & Vector:</b> Configure your app-hide blacklist in HMA-OSS and enable scopes for any installed Xposed modules (IsolPolicy, SettingsFirewall, VPN Hide).</*>\n" +
-  "<*><b>5. Clear target app data</b> if a banking app previously cached a detection state.</*>",
+  "<*><b>2. Target Apps:</b> Add your banking/sensitive apps to Magisk DenyList (or KSU Unmount) and Tricky Addon WebUI.</*>\n" +
+  "<*><b>3. Keybox (Strong Integrity):</b> Import a valid keybox.xml in Tricky Addon WebUI (KsuWebUI on Magisk).</*>\n" +
+  "<*><b>4. HMA-OSS & Vector:</b> Set up your HMA-OSS blacklist template & Vector Xposed scopes (if installed), then clear cached banking app data.</*>",
   "@welcome",
   "Reboot device now",
   "0",

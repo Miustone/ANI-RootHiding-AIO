@@ -46,6 +46,9 @@ sel_isolpolicy=0
 sel_settingsfirewall=0
 sel_vpnhide_apk=0
 sel_ksuwebui=0
+auto_cleanup=1
+auto_trickystore=1
+auto_pif=1
 meta_mode="keep_helper"
 
 preset_name="Recommended Modern Stack"
@@ -122,6 +125,13 @@ case "$PRESET" in
     [ "$(read_kv "$EXTRAS_PROP" "settingsfirewall")" = "1" ] && sel_settingsfirewall=1
     [ "$(read_kv "$EXTRAS_PROP" "vpnhide_apk")" = "1" ] && sel_vpnhide_apk=1
     [ "$(read_kv "$EXTRAS_PROP" "ksuwebui")" = "1" ] && sel_ksuwebui=1
+
+    auto_cleanup=0
+    auto_trickystore=0
+    auto_pif=0
+    [ "$(read_kv "$EXTRAS_PROP" "auto_cleanup")" = "1" ] && auto_cleanup=1
+    [ "$(read_kv "$EXTRAS_PROP" "auto_trickystore")" = "1" ] && auto_trickystore=1
+    [ "$(read_kv "$EXTRAS_PROP" "auto_pif")" = "1" ] && auto_pif=1
 
     mm="$(read_kv "$EXTRAS_PROP" "meta_mode")"
     [ -n "$mm" ] && meta_mode="$mm"
@@ -214,6 +224,10 @@ fi
   printf 'Preset:       %s\n' "$preset_name"
   printf 'Root Manager: %s\n' "${ROOT_MGR:-Unknown}"
   printf 'Items Queued: %d Root Module(s) + %d APK(s)\n' "$mod_count" "$apk_count"
+  printf 'Automation:   Cleanup=%s | TrickyStore=%s | Auto-PIF=%s\n' \
+    "$([ "$auto_cleanup" = "1" ] && echo ON || echo OFF)" \
+    "$([ "$auto_trickystore" = "1" ] && echo ON || echo OFF)" \
+    "$([ "$auto_pif" = "1" ] && echo ON || echo OFF)"
   if [ "$meta_mode" = "self_clean" ]; then
     printf 'Meta-Module:  Self-remove after first boot (Zero extra module)\n'
   else
@@ -263,6 +277,9 @@ mod_count=$mod_count
 apk_count=$apk_count
 total_count=$total_count
 warn_count=$warn_count
+auto_cleanup=$auto_cleanup
+auto_trickystore=$auto_trickystore
+auto_pif=$auto_pif
 meta_mode=$meta_mode
 EOF
 
