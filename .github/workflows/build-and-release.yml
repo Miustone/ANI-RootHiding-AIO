@@ -132,12 +132,24 @@ jobs:
             build/release-notes.md
             build/module/payload/manifest.json
 
+      - name: Recreate rolling latest tag cleanly (fresh timestamp, no duplicate auto-releases)
+        if: github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Remove previous rolling 'latest' release & tag so GitHub stamps a fresh published_at date
+          gh release delete latest --repo "${{ github.repository }}" --cleanup-tag --yes 2>/dev/null || true
+          # Also prune any legacy auto build-* releases so only one rolling auto-release exists
+          for old_tag in $(gh release list --repo "${{ github.repository }}" --limit 20 --json tagName -q '.[].tagName | select(startswith("build-"))'); do
+            gh release delete "$old_tag" --repo "${{ github.repository }}" --cleanup-tag --yes 2>/dev/null || true
+          done
+
       - name: Publish GitHub Release
         if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('build-{0}-{1}', steps.fetch.outputs.build_date, steps.fetch.outputs.fingerprint) }}
-          name: ${{ startsWith(github.ref, 'refs/tags/') && format('RootHiding-ANI {0}', github.ref_name) || format('RootHiding-ANI ({0})', steps.fetch.outputs.build_date) }}
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && format('RootHiding-ANI {0}', github.ref_name) || format('RootHiding-ANI (Latest • {0})', steps.fetch.outputs.build_date) }}
           body_path: build/release-notes.md
           prerelease: false
           make_latest: true
