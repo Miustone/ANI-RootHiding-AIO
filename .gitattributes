@@ -1,0 +1,6 @@
+# Always keep Unix LF line endings for Android shell scripts & ANI configs
+* text=auto eol=lf
+*.sh text eol=lf
+*.prop text eol=lf
+*.edify text eol=lf
+aroma-config text eol=lf
