@@ -12,6 +12,21 @@ Inspired by the XDA Forums guide:
 
 ---
 
+## Screenshots (Pixel 7 Pro — AROMA-Next AMOLED Touch GUI)
+
+<p align="center">
+  <img src="docs/screenshots/01-welcome.png" width="30%" alt="Welcome & Live Device Probe" />
+  <img src="docs/screenshots/02-presets.png" width="30%" alt="Preset Selection Menu" />
+  <img src="docs/screenshots/03-review-recommended.png" width="30%" alt="Recommended Stack Review" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/04-review-paranoid.png" width="30%" alt="Paranoid Banking Stack Review" />
+  <img src="docs/screenshots/05-custom-builder.png" width="30%" alt="Custom Stack Builder" />
+  <img src="docs/screenshots/06-complete.png" width="30%" alt="Installation Complete & Checklist" />
+</p>
+
+---
+
 ## Key Features
 
 - **Single Universal Flashable ZIP (`BOOTMODE=0` & `BOOTMODE=1`):**

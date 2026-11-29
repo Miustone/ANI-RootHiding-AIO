@@ -19,6 +19,18 @@ There are [B]zero[/B] third-party binaries, ZIPs, or APKs stored in the Git repo
 
 [HR][/HR]
 
+[SIZE=5][B]Screenshots[/B][/SIZE]
+
+[SPOILER="Click to view AROMA-Next Touch GUI Screenshots (Pixel 7 Pro, Android 17)"]
+[CENTER]
+[IMG width="260px"]https://raw.githubusercontent.com/Miustone/RootHiding-ANI/main/docs/screenshots/01-welcome.png[/IMG] [IMG width="260px"]https://raw.githubusercontent.com/Miustone/RootHiding-ANI/main/docs/screenshots/02-presets.png[/IMG] [IMG width="260px"]https://raw.githubusercontent.com/Miustone/RootHiding-ANI/main/docs/screenshots/03-review-recommended.png[/IMG]
+
+[IMG width="260px"]https://raw.githubusercontent.com/Miustone/RootHiding-ANI/main/docs/screenshots/04-review-paranoid.png[/IMG] [IMG width="260px"]https://raw.githubusercontent.com/Miustone/RootHiding-ANI/main/docs/screenshots/05-custom-builder.png[/IMG] [IMG width="260px"]https://raw.githubusercontent.com/Miustone/RootHiding-ANI/main/docs/screenshots/06-complete.png[/IMG]
+[/CENTER]
+[/SPOILER]
+
+[HR][/HR]
+
 [SIZE=5][B]Key Features[/B][/SIZE]
 
 [LIST]
