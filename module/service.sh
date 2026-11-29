@@ -71,6 +71,9 @@ fi
 
 # ----------------------------------------------------------------------------
 # 2. Install any Recovery-staged modules via native root manager CLI
+#    Capture stdout/stderr via $(...) pipe (never redirect directly to $LOG!)
+#    so sub-modules that invoke `pm install` (e.g. HMA-OSS manager.apk) never
+#    pass a /data/adb/* file descriptor over Binder to system_server.
 # ----------------------------------------------------------------------------
 JUST_INSTALLED_MODS=0
 if [ -d "$STAGED_MOD_DIR" ]; then
@@ -78,17 +81,19 @@ if [ -d "$STAGED_MOD_DIR" ]; then
   for mzip in "$STAGED_MOD_DIR"/*.zip; do
     [ -f "$mzip" ] || continue
     mname="$(basename "$mzip")"
+    mod_out=""
     rc=127
     if [ -x /data/adb/ksud ]; then
-      /data/adb/ksud module install "$mzip" >> "$LOG" 2>&1
+      mod_out="$(/data/adb/ksud module install "$mzip" 2>&1)"
       rc=$?
     elif [ -x /data/adb/apd ]; then
-      /data/adb/apd module install "$mzip" >> "$LOG" 2>&1
+      mod_out="$(/data/adb/apd module install "$mzip" 2>&1)"
       rc=$?
     elif [ -n "$MAGISK_BIN" ]; then
-      "$MAGISK_BIN" --install-module "$mzip" >> "$LOG" 2>&1
+      mod_out="$("$MAGISK_BIN" --install-module "$mzip" 2>&1)"
       rc=$?
     fi
+    [ -n "$mod_out" ] && printf '%s\n' "$mod_out" >> "$LOG"
 
     if [ "$rc" -eq 0 ]; then
       log_msg "[OK] Installed staged module: $mname"
