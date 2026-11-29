@@ -1,19 +1,26 @@
 #!/system/bin/sh
 # Modern Root Hiding Suite (ANI) — First-Boot Automation Service
 # Runs once after boot completion to handle:
-#   1. Any Recovery-staged modules in $MODDIR/staged_modules/*.zip
-#   2. Any Recovery-staged APKs in $MODDIR/staged_apks/*.apk
-#   3. TrickyStore security_patch / target.txt post-boot verification
-#   4. One-shot Play Integrity Fork / Fix fingerprint fetch (.run_pif_once)
-#   5. Optional meta-module self-cleanup (.self_clean)
+#   1. Deferred Magisk SQLite toggles (built-in Zygisk=OFF, Enforce DenyList=OFF)
+#   2. Any Recovery-staged modules in $MODDIR/staged_modules/*.zip (installed in
+#      strict dependency order via native magisk / ksud / apd CLI)
+#   3. Any Recovery-staged APKs in $MODDIR/staged_apks/*.apk
+#   4. TrickyStore security_patch post-boot refinement
+#   5. One-shot Play Integrity Fork / Fix fingerprint fetch (.run_pif_once)
+#   6. Optional meta-module self-cleanup (.self_clean)
 
 MODDIR="${0%/*}"
 STAGED_MOD_DIR="$MODDIR/staged_modules"
 STAGED_APK_DIR="$MODDIR/staged_apks"
 LOG="$MODDIR/boot_automation.log"
 
+# Ensure Magisk / KSU / APatch binaries are reachable
+PATH="/debug_ramdisk:/sbin:/data/adb/magisk:/data/adb/ksu/bin:/data/adb/ap/bin:$PATH"
+export PATH
+
 # Fast exit if nothing is scheduled
 if [ ! -d "$STAGED_MOD_DIR" ] && [ ! -d "$STAGED_APK_DIR" ] && \
+   [ ! -f "$MODDIR/.magisk_disable_zygisk" ] && [ ! -f "$MODDIR/.magisk_disable_denylist" ] && \
    [ ! -f "$MODDIR/.run_pif_once" ] && [ ! -f "$MODDIR/.seed_tricky_once" ] && \
    [ ! -f "$MODDIR/.self_clean" ]; then
   exit 0
@@ -31,11 +38,41 @@ log_msg() {
   printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo boot)" "$1" >> "$LOG"
 }
 
-log_msg "=== First-Boot Automation Started ==="
+find_magisk_bin() {
+  for cand in /debug_ramdisk/magisk /sbin/magisk /system/bin/magisk /data/adb/magisk/magisk; do
+    [ -x "$cand" ] && { echo "$cand"; return 0; }
+  done
+  command -v magisk 2>/dev/null || true
+}
+
+MAGISK_BIN="$(find_magisk_bin)"
+log_msg "=== First-Boot Automation Started (magisk=${MAGISK_BIN:-none}) ==="
 
 # ----------------------------------------------------------------------------
-# 1. Install any Recovery-staged modules via native root manager CLI
+# 1. Deferred Magisk SQLite toggles (when flashed from Custom Recovery)
 # ----------------------------------------------------------------------------
+if [ -f "$MODDIR/.magisk_disable_zygisk" ] && [ -n "$MAGISK_BIN" ]; then
+  if "$MAGISK_BIN" --sqlite "REPLACE INTO settings VALUES('zygisk',0);" >> "$LOG" 2>&1; then
+    log_msg "[OK] Magisk built-in Zygisk set to OFF"
+    rm -f "$MODDIR/.magisk_disable_zygisk"
+  else
+    log_msg "[WARN] Failed to disable Magisk built-in Zygisk via sqlite"
+  fi
+fi
+
+if [ -f "$MODDIR/.magisk_disable_denylist" ] && [ -n "$MAGISK_BIN" ]; then
+  if "$MAGISK_BIN" --sqlite "REPLACE INTO settings VALUES('denylist',0);" >> "$LOG" 2>&1; then
+    log_msg "[OK] Magisk Enforce DenyList set to OFF"
+    rm -f "$MODDIR/.magisk_disable_denylist"
+  else
+    log_msg "[WARN] Failed to disable Magisk Enforce DenyList via sqlite"
+  fi
+fi
+
+# ----------------------------------------------------------------------------
+# 2. Install any Recovery-staged modules via native root manager CLI
+# ----------------------------------------------------------------------------
+JUST_INSTALLED_MODS=0
 if [ -d "$STAGED_MOD_DIR" ]; then
   all_mods_ok=1
   for mzip in "$STAGED_MOD_DIR"/*.zip; do
@@ -48,14 +85,15 @@ if [ -d "$STAGED_MOD_DIR" ]; then
     elif [ -x /data/adb/apd ]; then
       /data/adb/apd module install "$mzip" >> "$LOG" 2>&1
       rc=$?
-    elif command -v magisk >/dev/null 2>&1; then
-      magisk --install-module "$mzip" >> "$LOG" 2>&1
+    elif [ -n "$MAGISK_BIN" ]; then
+      "$MAGISK_BIN" --install-module "$mzip" >> "$LOG" 2>&1
       rc=$?
     fi
 
     if [ "$rc" -eq 0 ]; then
-      log_msg "[OK] Installed staged module: $mname (takes effect on next reboot)"
+      log_msg "[OK] Installed staged module: $mname"
       rm -f "$mzip"
+      JUST_INSTALLED_MODS=$((JUST_INSTALLED_MODS + 1))
     else
       log_msg "[FAIL] Could not install staged module $mname (rc=$rc)"
       all_mods_ok=0
@@ -68,8 +106,9 @@ if [ -d "$STAGED_MOD_DIR" ]; then
 fi
 
 # ----------------------------------------------------------------------------
-# 2. Install any Recovery-staged APKs via pm install
+# 3. Install any Recovery-staged APKs via pm install
 # ----------------------------------------------------------------------------
+JUST_INSTALLED_APKS=0
 if [ -d "$STAGED_APK_DIR" ]; then
   all_apks_ok=1
   for apk in "$STAGED_APK_DIR"/*.apk; do
@@ -79,12 +118,14 @@ if [ -d "$STAGED_APK_DIR" ]; then
     if [ -n "$size" ] && pm install -r -S "$size" < "$apk" >> "$LOG" 2>&1; then
       log_msg "[OK] Installed APK: $name"
       rm -f "$apk"
+      JUST_INSTALLED_APKS=$((JUST_INSTALLED_APKS + 1))
     else
       tmp_apk="/data/local/tmp/rhs_${name}"
       cp -f "$apk" "$tmp_apk" && chmod 0644 "$tmp_apk"
       if pm install -r "$tmp_apk" >> "$LOG" 2>&1; then
         log_msg "[OK] Installed APK: $name (via /data/local/tmp)"
         rm -f "$apk" "$tmp_apk"
+        JUST_INSTALLED_APKS=$((JUST_INSTALLED_APKS + 1))
       else
         log_msg "[FAIL] Could not install APK: $name (will retry next boot)"
         rm -f "$tmp_apk"
@@ -99,7 +140,7 @@ if [ -d "$STAGED_APK_DIR" ]; then
 fi
 
 # ----------------------------------------------------------------------------
-# 3. Post-boot TrickyStore seed refinement (resolves live security_patch prop)
+# 4. Post-boot TrickyStore seed refinement (resolves live security_patch prop)
 # ----------------------------------------------------------------------------
 if [ -f "$MODDIR/.seed_tricky_once" ]; then
   TS_DIR="/data/adb/tricky_store"
@@ -115,12 +156,13 @@ if [ -f "$MODDIR/.seed_tricky_once" ]; then
 fi
 
 # ----------------------------------------------------------------------------
-# 4. One-shot Play Integrity Fork / Fix initial fingerprint fetch
+# 5. One-shot Play Integrity Fork / Fix initial fingerprint fetch
+#    Note: Only run once playintegrityfix is actually active in /data/adb/modules
+#          (not merely staged in modules_update on the same boot).
 # ----------------------------------------------------------------------------
 if [ -f "$MODDIR/.run_pif_once" ]; then
   PIF_DIR="/data/adb/modules/playintegrityfix"
-  if [ -d "$PIF_DIR" ] && [ ! -f "$PIF_DIR/disable" ]; then
-    # Wait up to 45s for network connectivity
+  if [ -d "$PIF_DIR" ] && [ ! -f "$PIF_DIR/disable" ] && [ ! -f "$PIF_DIR/update" ]; then
     net_ok=0
     ntry=0
     while [ "$ntry" -lt 15 ]; do
@@ -157,16 +199,25 @@ if [ -f "$MODDIR/.run_pif_once" ]; then
     else
       log_msg "[INFO] Device offline during boot; keeping .run_pif_once for next online boot"
     fi
+  elif [ -d "/data/adb/modules_update/playintegrityfix" ] || [ -f "$PIF_DIR/update" ]; then
+    log_msg "[INFO] PIF staged for next reboot; deferring Auto-PIF until active"
   else
-    # PIF module not present; clear marker
     rm -f "$MODDIR/.run_pif_once"
   fi
 fi
 
+# Notify user when Recovery-staged modules finished installing natively
+if [ "$JUST_INSTALLED_MODS" -gt 0 ]; then
+  log_msg "[INFO] Installed $JUST_INSTALLED_MODS staged module(s) & $JUST_INSTALLED_APKS APK(s) — reboot once to activate all modules."
+  cmd notification post -S bigtext -t "RootHiding-ANI" "rhs_staged" \
+    "Installed $JUST_INSTALLED_MODS module(s) & $JUST_INSTALLED_APKS APK(s). Reboot once to activate your Root Hiding Stack!" >/dev/null 2>&1 || true
+fi
+
 # ----------------------------------------------------------------------------
-# 5. Optional self-cleanup once all first-boot tasks finished
+# 6. Optional self-cleanup once all first-boot tasks finished
 # ----------------------------------------------------------------------------
-if [ -f "$MODDIR/.self_clean" ] && [ ! -d "$STAGED_MOD_DIR" ] && [ ! -d "$STAGED_APK_DIR" ] && [ ! -f "$MODDIR/.run_pif_once" ]; then
+if [ -f "$MODDIR/.self_clean" ] && [ ! -d "$STAGED_MOD_DIR" ] && [ ! -d "$STAGED_APK_DIR" ] && \
+   [ ! -f "$MODDIR/.run_pif_once" ] && [ ! -f "$MODDIR/.magisk_disable_zygisk" ] && [ ! -f "$MODDIR/.magisk_disable_denylist" ]; then
   log_msg "[OK] All first-boot tasks complete; marking meta-module for removal"
   touch "$MODDIR/remove"
 fi

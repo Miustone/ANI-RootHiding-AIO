@@ -143,16 +143,24 @@ if [ "$AUTO_CLEANUP" = "1" ]; then
     mark_conflict_remove "riru_lsposed" "replaced by Vector (LSPosed)"
   fi
 
-  # Configure Magisk toggles automatically when Magisk SQLite CLI is available
-  if [ "$ROOT_IMPL" = "magisk" ] && command -v magisk >/dev/null 2>&1; then
+  # Configure Magisk toggles automatically (live in BOOTMODE=true, or defer to service.sh in Recovery)
+  if [ "$ROOT_IMPL" = "magisk" ]; then
     if queue_has "rezygisk" || queue_has "zygisknext"; then
-      if magisk --sqlite "REPLACE INTO settings VALUES('zygisk',0);" >/dev/null 2>&1; then
+      if [ "$BOOTMODE" = "true" ] && command -v magisk >/dev/null 2>&1 && \
+         magisk --sqlite "REPLACE INTO settings VALUES('zygisk',0);" >/dev/null 2>&1; then
         ui_print "  [Magisk] Disabled built-in Zygisk (handled by standalone Zygisk module)"
+      else
+        touch "$MODPATH/.magisk_disable_zygisk"
+        ui_print "  [Magisk] Scheduled built-in Zygisk=OFF on first boot"
       fi
     fi
     if queue_has "treatwheel" || queue_has "nohello"; then
-      if magisk --sqlite "REPLACE INTO settings VALUES('denylist',0);" >/dev/null 2>&1; then
+      if [ "$BOOTMODE" = "true" ] && command -v magisk >/dev/null 2>&1 && \
+         magisk --sqlite "REPLACE INTO settings VALUES('denylist',0);" >/dev/null 2>&1; then
         ui_print "  [Magisk] Set Enforce DenyList=OFF (required by Treat Wheel / NoHello)"
+      else
+        touch "$MODPATH/.magisk_disable_denylist"
+        ui_print "  [Magisk] Scheduled Enforce DenyList=OFF on first boot"
       fi
     fi
   fi
@@ -160,13 +168,14 @@ fi
 
 # ----------------------------------------------------------------------------
 # Helper: Install a single nested Magisk / KernelSU / APatch module ZIP
-#   1) In BOOTMODE=true, prefers the native root manager CLI in an isolated
-#      subshell so module-specific hooks/API vars work natively.
-#   2) In Recovery (BOOTMODE=false) or if native CLI is busy, runs standard
-#      Magisk/KSU/APatch fallback extraction + customize.sh.
-#   3) If a sub-module explicitly aborts in Recovery because it demands
-#      BOOTMODE=true (e.g. TrickyStoreOSS), stages the ZIP into
-#      $MODPATH/staged_modules/ so service.sh flashes it cleanly on first boot!
+#   - In BOOTMODE=true (Magisk / KSU / APatch App): installs live via the
+#     official root manager CLI (with isolated fallback if CLI is busy).
+#   - In Recovery (BOOTMODE=false): modern Zygisk/Attestation modules
+#     (ReZygisk, Treat Wheel, TrickyStoreOSS, HMA-OSS, Vector, etc.) require
+#     a live Android environment & native root manager CLI to extract ABIs
+#     and verify sepolicy cleanly. We therefore stage them in strict
+#     dependency order into $MODPATH/staged_modules/ so service.sh flashes
+#     every single one natively via magisk/ksud/apd on first boot!
 # ----------------------------------------------------------------------------
 STAGED_MOD_DIR="$MODPATH/staged_modules"
 STAGED_MOD_COUNT=0
@@ -177,7 +186,7 @@ stage_module_for_boot() {
   mkdir -p "$STAGED_MOD_DIR"
   cp -f "$src_zip" "$STAGED_MOD_DIR/$(basename "$src_zip")"
   STAGED_MOD_COUNT=$((STAGED_MOD_COUNT + 1))
-  ui_print "  [STAGED] $mod_name requires booted Android -> will auto-flash on first boot"
+  ui_print "  [STAGED] $mod_name -> will install natively on first boot"
 }
 
 install_submodule_fallback() {
@@ -315,49 +324,54 @@ install_submodule() {
     return 1
   fi
 
-  if [ "$BOOTMODE" = "true" ]; then
-    cli_rc=127
-    if [ "$ROOT_IMPL" = "ksu" ] && [ -x /data/adb/ksud ]; then
-      (
-        unset MODPATH ZIPFILE AROMA_DONE AROMA_TMP AROMA_VOLKEY
-        TMPDIR="${TMPDIR:-/dev/tmp}/rhs-cli-$$"
-        mkdir -p "$TMPDIR"
-        /data/adb/ksud module install "$sub_zip"
-        rc=$?
-        rm -rf "$TMPDIR"
-        exit "$rc"
-      ) >/dev/null 2>&1
-      cli_rc=$?
-    elif [ "$ROOT_IMPL" = "apatch" ] && [ -x /data/adb/apd ]; then
-      (
-        unset MODPATH ZIPFILE AROMA_DONE AROMA_TMP AROMA_VOLKEY
-        TMPDIR="${TMPDIR:-/dev/tmp}/rhs-cli-$$"
-        mkdir -p "$TMPDIR"
-        /data/adb/apd module install "$sub_zip"
-        rc=$?
-        rm -rf "$TMPDIR"
-        exit "$rc"
-      ) >/dev/null 2>&1
-      cli_rc=$?
-    elif [ "$ROOT_IMPL" = "magisk" ] && command -v magisk >/dev/null 2>&1; then
-      (
-        unset MODPATH ZIPFILE AROMA_DONE AROMA_TMP AROMA_VOLKEY
-        TMPDIR="${TMPDIR:-/dev/tmp}/rhs-cli-$$"
-        mkdir -p "$TMPDIR"
-        magisk --install-module "$sub_zip"
-        rc=$?
-        rm -rf "$TMPDIR"
-        exit "$rc"
-      ) >/dev/null 2>&1
-      cli_rc=$?
-    fi
-
-    if [ "$cli_rc" -eq 0 ]; then
-      return 0
-    fi
-    ui_print "  - Native CLI unavailable/busy (rc=$cli_rc); using direct module installer..."
+  # In Custom Recovery (BOOTMODE != true), stage every module cleanly for
+  # native magisk/ksud/apd installation on first boot so ABI/BOOTMODE checks
+  # in ReZygisk, Treat Wheel, TrickyStoreOSS, HMA-OSS, etc. never silently fail.
+  if [ "$BOOTMODE" != "true" ]; then
+    stage_module_for_boot "$sub_zip" "$sub_name"
+    return 0
   fi
 
+  cli_rc=127
+  if [ "$ROOT_IMPL" = "ksu" ] && [ -x /data/adb/ksud ]; then
+    (
+      unset MODPATH ZIPFILE AROMA_DONE AROMA_TMP AROMA_VOLKEY
+      TMPDIR="${TMPDIR:-/dev/tmp}/rhs-cli-$$"
+      mkdir -p "$TMPDIR"
+      /data/adb/ksud module install "$sub_zip"
+      rc=$?
+      rm -rf "$TMPDIR"
+      exit "$rc"
+    ) >/dev/null 2>&1
+    cli_rc=$?
+  elif [ "$ROOT_IMPL" = "apatch" ] && [ -x /data/adb/apd ]; then
+    (
+      unset MODPATH ZIPFILE AROMA_DONE AROMA_TMP AROMA_VOLKEY
+      TMPDIR="${TMPDIR:-/dev/tmp}/rhs-cli-$$"
+      mkdir -p "$TMPDIR"
+      /data/adb/apd module install "$sub_zip"
+      rc=$?
+      rm -rf "$TMPDIR"
+      exit "$rc"
+    ) >/dev/null 2>&1
+    cli_rc=$?
+  elif [ "$ROOT_IMPL" = "magisk" ] && command -v magisk >/dev/null 2>&1; then
+    (
+      unset MODPATH ZIPFILE AROMA_DONE AROMA_TMP AROMA_VOLKEY
+      TMPDIR="${TMPDIR:-/dev/tmp}/rhs-cli-$$"
+      mkdir -p "$TMPDIR"
+      magisk --install-module "$sub_zip"
+      rc=$?
+      rm -rf "$TMPDIR"
+      exit "$rc"
+    ) >/dev/null 2>&1
+    cli_rc=$?
+  fi
+
+  if [ "$cli_rc" -eq 0 ]; then
+    return 0
+  fi
+  ui_print "  - Native CLI unavailable/busy (rc=$cli_rc); using direct module installer..."
   install_submodule_fallback "$sub_zip" "$sub_name"
 }
 
