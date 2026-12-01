@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Automated Verification Suite for RootHiding-ANI.
+Automated Verification Suite for ANI-RootHiding-AIO.
 Zero external dependencies (Python 3 stdlib only).
 
 Checks:
@@ -243,7 +243,7 @@ def test_packaged_zip(zip_path: Path, manifest: dict) -> None:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Verify RootHiding-ANI source & packaged ZIP")
+    ap = argparse.ArgumentParser(description="Verify ANI-RootHiding-AIO source & packaged ZIP")
     ap.add_argument("--zip", default="", help="Optional path to packaged flashable ZIP to audit")
     args = ap.parse_args()
 

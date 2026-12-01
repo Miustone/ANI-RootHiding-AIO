@@ -226,7 +226,7 @@ fi
 # Notify user when Recovery-staged modules finished installing natively
 if [ "$JUST_INSTALLED_MODS" -gt 0 ]; then
   log_msg "[INFO] Installed $JUST_INSTALLED_MODS staged module(s) & $JUST_INSTALLED_APKS APK(s) — reboot once to activate all modules."
-  cmd notification post -S bigtext -t "RootHiding-ANI" "rhs_staged" \
+  cmd notification post -S bigtext -t "ANI-RootHiding-AIO" "rhs_staged" \
     "Installed $JUST_INSTALLED_MODS module(s) & $JUST_INSTALLED_APKS APK(s). Reboot once to activate your Root Hiding Stack!" >/dev/null 2>&1 || true
 fi
 

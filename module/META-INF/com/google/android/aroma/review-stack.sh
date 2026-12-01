@@ -1,5 +1,5 @@
 #!/sbin/sh
-# RootHiding-ANI Stack Resolver & Compatibility Checker
+# ANI-RootHiding-AIO Stack Resolver & Compatibility Checker
 # Expands either a preset (preset.prop) or custom form selections
 # (custom_core.prop + custom_extras.prop) into:
 #   - $AROMA_TMP/install_queue.db  (order|id|type|filename|name|tag)

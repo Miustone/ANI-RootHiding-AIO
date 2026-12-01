@@ -1,4 +1,4 @@
-name: Build, Verify & Auto-Update RootHiding-ANI
+name: Build, Verify & Auto-Update ANI-RootHiding-AIO
 
 on:
   push:
@@ -29,7 +29,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: roothiding-ani-${{ github.ref }}
+  group: ani-roothiding-aio-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -111,23 +111,23 @@ jobs:
           template: magisk
           aroma_version: ${{ inputs.aroma_version || 'latest' }}
           architectures: arm64,arm32
-          output_zip: dist/RootHiding-Suite-ANI.zip
+          output_zip: dist/ANI-RootHiding-AIO.zip
           normalize_lf: 'true'
           github_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Run full verification suite & SHA-256 checksums
         run: |
           echo "Packaged with ANI: ${{ steps.ani.outputs.aroma_release }} (${{ steps.ani.outputs.zip_size }} bytes)"
-          python3 tests/test_suite.py --zip dist/RootHiding-Suite-ANI.zip
-          (cd dist && sha256sum RootHiding-Suite-ANI.zip > SHA256SUMS.txt)
+          python3 tests/test_suite.py --zip dist/ANI-RootHiding-AIO.zip
+          (cd dist && sha256sum ANI-RootHiding-AIO.zip > SHA256SUMS.txt)
           cat dist/SHA256SUMS.txt
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: roothiding-suite-ani
+          name: ani-roothiding-aio
           path: |
-            dist/RootHiding-Suite-ANI.zip
+            dist/ANI-RootHiding-AIO.zip
             dist/SHA256SUMS.txt
             build/release-notes.md
             build/module/payload/manifest.json
@@ -149,11 +149,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
-          name: ${{ startsWith(github.ref, 'refs/tags/') && format('RootHiding-ANI {0}', github.ref_name) || format('RootHiding-ANI (Latest • {0})', steps.fetch.outputs.build_date) }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && format('ANI-RootHiding-AIO {0}', github.ref_name) || format('ANI-RootHiding-AIO (Latest • {0})', steps.fetch.outputs.build_date) }}
           body_path: build/release-notes.md
           prerelease: false
           make_latest: true
           files: |
-            dist/RootHiding-Suite-ANI.zip
+            dist/ANI-RootHiding-AIO.zip
             dist/SHA256SUMS.txt
             build/module/payload/manifest.json

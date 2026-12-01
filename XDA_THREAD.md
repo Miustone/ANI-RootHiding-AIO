@@ -12,7 +12,7 @@
 
 Setting up modern root hiding on Android 12–16+ has turned into a painful chore: tracking down a dozen GitHub repos, grabbing the right ZIPs and APKs, keeping track of which modules conflict, flashing everything in the right order, cleaning up old modules, toggling Magisk settings, seeding TrickyStore, and repeating the whole dance every time an upstream module updates.
 
-Inspired by the fantastic XDA guide [URL='https://xdaforums.com/t/guide-modern-root-hiding-when-the-app-plays-dirty-you-play-dirtier.4788494/'][B][GUIDE] Modern root hiding: when the app plays dirty, you play dirtier[/B][/URL], [B]Modern Root Hiding Suite (`RootHiding-ANI`)[/B] packages the entire modern root-hiding ecosystem into [B]one single interactive AROMA-Next flashable ZIP[/B].
+Inspired by the fantastic XDA guide [URL='https://xdaforums.com/t/guide-modern-root-hiding-when-the-app-plays-dirty-you-play-dirtier.4788494/'][B][GUIDE] Modern root hiding: when the app plays dirty, you play dirtier[/B][/URL], [B]Modern Root Hiding Suite (`ANI-RootHiding-AIO`)[/B] packages the entire modern root-hiding ecosystem into [B]one single interactive AROMA-Next flashable ZIP[/B].
 
 [B]Zero-Bloat & Always Up To Date:[/B]
 There are [B]zero[/B] third-party binaries, ZIPs, or APKs stored in the Git repository. A daily GitHub Actions workflow checks all 18 upstream repositories + AROMA-Next-Installer, fetches fresh official releases directly from their original developers, verifies every archive's integrity, bundles them with [ICODE]Miustone/aroma-next-action@v1[/ICODE], runs an automated audit suite, and publishes a new release whenever anything upstream changes!
@@ -23,9 +23,9 @@ There are [B]zero[/B] third-party binaries, ZIPs, or APKs stored in the Git repo
 
 [SPOILER="Click to view AROMA-Next Touch GUI Screenshots (Pixel 7 Pro, Android 17)"]
 [CENTER]
-[IMG width="260px"]https://raw.githubusercontent.com/Miustone/RootHiding-ANI/main/docs/screenshots/01-welcome.png[/IMG] [IMG width="260px"]https://raw.githubusercontent.com/Miustone/RootHiding-ANI/main/docs/screenshots/02-presets.png[/IMG] [IMG width="260px"]https://raw.githubusercontent.com/Miustone/RootHiding-ANI/main/docs/screenshots/03-review-recommended.png[/IMG]
+[IMG width="260px"]https://raw.githubusercontent.com/Miustone/ANI-RootHiding-AIO/main/docs/screenshots/01-welcome.png[/IMG] [IMG width="260px"]https://raw.githubusercontent.com/Miustone/ANI-RootHiding-AIO/main/docs/screenshots/02-presets.png[/IMG] [IMG width="260px"]https://raw.githubusercontent.com/Miustone/ANI-RootHiding-AIO/main/docs/screenshots/03-review-recommended.png[/IMG]
 
-[IMG width="260px"]https://raw.githubusercontent.com/Miustone/RootHiding-ANI/main/docs/screenshots/04-review-paranoid.png[/IMG] [IMG width="260px"]https://raw.githubusercontent.com/Miustone/RootHiding-ANI/main/docs/screenshots/05-custom-builder.png[/IMG] [IMG width="260px"]https://raw.githubusercontent.com/Miustone/RootHiding-ANI/main/docs/screenshots/06-complete.png[/IMG]
+[IMG width="260px"]https://raw.githubusercontent.com/Miustone/ANI-RootHiding-AIO/main/docs/screenshots/04-review-paranoid.png[/IMG] [IMG width="260px"]https://raw.githubusercontent.com/Miustone/ANI-RootHiding-AIO/main/docs/screenshots/05-custom-builder.png[/IMG] [IMG width="260px"]https://raw.githubusercontent.com/Miustone/ANI-RootHiding-AIO/main/docs/screenshots/06-complete.png[/IMG]
 [/CENTER]
 [/SPOILER]
 
@@ -111,7 +111,7 @@ There are [B]zero[/B] third-party binaries, ZIPs, or APKs stored in the Git repo
 
 [B]Flashing:[/B]
 [LIST=1]
-[*]Download the latest [ICODE]RootHiding-Suite-ANI.zip[/ICODE] from the GitHub Releases page below.
+[*]Download the latest [ICODE]ANI-RootHiding-AIO.zip[/ICODE] from the GitHub Releases page below.
 [*]Flash it directly inside [B]Magisk / KernelSU / KSU Next / APatch Manager[/B] (Volume Keys UI) [B]OR[/B] in [B]TWRP / OrangeFox Recovery[/B] (Touch GUI).
 [*]Choose a Preset or customize your exact stack, review the summary, and flash.
 [*]Reboot once when finished!
@@ -130,8 +130,8 @@ There are [B]zero[/B] third-party binaries, ZIPs, or APKs stored in the Git repo
 [SIZE=5][B]Downloads & Source Code[/B][/SIZE]
 
 [LIST]
-[*][B]GitHub Repository (Pure Source + CI):[/B] [URL='https://github.com/Miustone/RootHiding-ANI']github.com/Miustone/RootHiding-ANI[/URL]
-[*][B]Latest Automated Build + SHA-256 + Version Matrix:[/B] [URL='https://github.com/Miustone/RootHiding-ANI/releases/latest']GitHub Releases (Latest)[/URL]
+[*][B]GitHub Repository (Pure Source + CI):[/B] [URL='https://github.com/Miustone/ANI-RootHiding-AIO']github.com/Miustone/ANI-RootHiding-AIO[/URL]
+[*][B]Latest Automated Build + SHA-256 + Version Matrix:[/B] [URL='https://github.com/Miustone/ANI-RootHiding-AIO/releases/latest']GitHub Releases (Latest)[/URL]
 [*][B]AROMA-Next-Installer Engine & Wiki:[/B] [URL='https://github.com/Miustone/AROMA-Next-Installer']Miustone/AROMA-Next-Installer[/URL]
 [/LIST]
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-RootHiding-ANI Upstream Module Fetcher & Staging Builder.
+ANI-RootHiding-AIO Upstream Module Fetcher & Staging Builder.
 Zero external dependencies (Python 3 stdlib only).
 
 Reads modules.json, resolves the latest upstream GitHub Releases for every
@@ -32,7 +32,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-USER_AGENT = "RootHiding-ANI-Fetcher/1.0"
+USER_AGENT = "ANI-RootHiding-AIO-Fetcher/1.0"
 
 
 def gh_headers() -> dict[str, str]:
@@ -360,7 +360,7 @@ def build_staging(
         [
             "",
             "### Flashing",
-            "1. Flash `RootHiding-Suite-ANI.zip` in **Magisk / KernelSU / APatch Manager** (Volume Keys UI) **or** in **TWRP / OrangeFox Recovery** (Touch GUI).",
+            "1. Flash `ANI-RootHiding-AIO.zip` in **Magisk / KernelSU / APatch Manager** (Volume Keys UI) **or** in **TWRP / OrangeFox Recovery** (Touch GUI).",
             "2. Choose a Preset (*Recommended Stack*, *Paranoid Banking / Full*, *Minimal Play Integrity*) or pick every layer manually in *Custom Stack Builder*.",
             "3. Reboot once after flashing, then complete post-install steps (TrickyStore keybox/target list, HMA-OSS template, Vector Xposed scopes).",
             "",

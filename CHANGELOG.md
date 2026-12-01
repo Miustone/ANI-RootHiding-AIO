@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to **Modern Root Hiding Suite (`RootHiding-ANI`)** are documented in this file.
+All notable changes to **Modern Root Hiding Suite (`ANI-RootHiding-AIO`)** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Individual bundled module versions are generated dynamically on every automated GitHub Release inside `manifest.json` and the Release Notes table.

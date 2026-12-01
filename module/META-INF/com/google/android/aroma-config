@@ -7,7 +7,7 @@
 
 ini_set("rom_name",    "Modern Root Hiding Suite");
 ini_set("rom_version", "ANI Auto-Bundled");
-ini_set("rom_author",  "RootHiding-ANI");
+ini_set("rom_author",  "ANI-RootHiding-AIO");
 ini_set("rom_device",  "Universal Magisk / KSU / APatch");
 ini_set("rom_date",    "2026");
 

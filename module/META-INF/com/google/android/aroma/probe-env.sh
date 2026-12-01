@@ -1,5 +1,5 @@
 #!/sbin/sh
-# RootHiding-ANI Environment Probe
+# ANI-RootHiding-AIO Environment Probe
 # Detects root manager, SUSFS kernel capability, Android info, BOOTMODE,
 # and existing modules. Writes results to $AROMA_TMP/env.prop.
 

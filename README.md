@@ -1,8 +1,8 @@
-# Modern Root Hiding Suite (`RootHiding-ANI`)
+# Modern Root Hiding Suite (`ANI-RootHiding-AIO`)
 
 > **One Single Flashable ZIP** for the entire **Modern Root Hiding Stack** — powered by **[AROMA-Next-Installer (`ANI`)](https://github.com/Miustone/AROMA-Next-Installer)** and **[`Miustone/aroma-next-action@v1`](https://github.com/Miustone/aroma-next-action)**.
 >
-> **[Download Latest Release (`RootHiding-Suite-ANI.zip`)](https://github.com/Miustone/RootHiding-ANI/releases/latest)**
+> **[Download Latest Release (`ANI-RootHiding-AIO.zip`)](https://github.com/Miustone/ANI-RootHiding-AIO/releases/latest)**
 >
 > **Zero third-party ZIPs, zero APKs, and zero ANI binaries are committed to Git.**
 > GitHub Actions automatically checks every upstream repository daily, fetches fresh official releases on the fly, verifies every archive, packages one universal flashable ZIP, and publishes updated Releases with SHA-256 checksums.
@@ -85,7 +85,7 @@ All upstream modules and APKs are downloaded unmodified from their official GitH
 
 ## Automated vs. Manual Steps
 
-### Handled Automatically by `RootHiding-ANI`
+### Handled Automatically by `ANI-RootHiding-AIO`
 - Fetching the latest upstream releases & building one verified flashable ZIP
 - Probing root manager (Magisk / KernelSU / APatch) and SUSFS kernel support
 - Cleaning up conflicting legacy modules (`Shamiko`, `ZygiskNext`/`ReZygisk`, `LSPosed`, `oh_my_keymint`, `teesim`)
@@ -117,7 +117,7 @@ All upstream modules and APKs are downloaded unmodified from their official GitH
                                    2. fetch_modules.py -> build/module/payload/
                                    3. Miustone/aroma-next-action@v1
                                    4. tests/test_suite.py (POSIX + ZIP + nested audit)
-                                   5. Publish dist/RootHiding-Suite-ANI.zip + SHA256SUMS
+                                   5. Publish dist/ANI-RootHiding-AIO.zip + SHA256SUMS
 ```
 
 ---
@@ -137,10 +137,10 @@ python3 build/ani_package.py \
   --template magisk \
   --aroma-version latest \
   --architectures arm64,arm32 \
-  --output-zip dist/RootHiding-Suite-ANI.zip
+  --output-zip dist/ANI-RootHiding-AIO.zip
 
 # 3. Run full automated test & ZIP audit suite
-python3 tests/test_suite.py --zip dist/RootHiding-Suite-ANI.zip
+python3 tests/test_suite.py --zip dist/ANI-RootHiding-AIO.zip
 ```
 
 *(Set `GITHUB_TOKEN` in your shell to avoid GitHub's 60 req/hr unauthenticated API limit.)*
