@@ -8,6 +8,11 @@
 
 [HR][/HR]
 
+[CENTER][SIZE=4][B][COLOR=#E67E22]🚀 FULL TOUCH GUI EVERYWHERE — Bye-bye Volume-Key menus! (ANI V26.12-RC4)[/COLOR][/B][/SIZE][/CENTER]
+Flash [B]ANY[/B] ANI ZIP (Modules, AnyKernel3 Kernels, [ICODE]ANI-RootHiding-AIO.zip[/ICODE], Demo, ANF Filemanager, DFE+RO2RW) directly inside [B]Magisk, KernelSU, KSU Next & APatch Manager[/B] or [B]Custom Recovery[/B] — opens the [B]exact same 60–120Hz Material 3 Touch GUI + Stereo Speaker Audio[/B], with [B]1-Tap Recovery Handover[/B] ([ICODE]openrecoveryscript[/ICODE] + preset replay) for live partition writes! [I](Automatic Volume-Key fallback on Android <10 / headless.)[/I]
+
+[HR][/HR]
+
 [SIZE=5][B]Introduction[/B][/SIZE]
 
 Setting up modern root hiding on Android 12–16+ has turned into a painful chore: tracking down a dozen GitHub repos, grabbing the right ZIPs and APKs, keeping track of which modules conflict, flashing everything in the right order, cleaning up old modules, toggling Magisk settings, seeding TrickyStore, and repeating the whole dance every time an upstream module updates.
@@ -34,10 +39,10 @@ There are [B]zero[/B] third-party binaries, ZIPs, or APKs stored in the Git repo
 [SIZE=5][B]Key Features[/B][/SIZE]
 
 [LIST]
-[*][B]Single Universal ZIP — Dual Mode ([ICODE]BOOTMODE=0[/ICODE] & [ICODE]BOOTMODE=1[/ICODE]):[/B]
+[*][B]Single Universal ZIP — Full Touch GUI Everywhere ([ICODE]BOOTMODE=0[/ICODE] & [ICODE]BOOTMODE=1[/ICODE]):[/B]
   [LIST]
-  [*][B]Custom Recovery:[/B] Full 60–120Hz Material 3 You Touch GUI + built-in [B]AROMA-Next-Filemanager[/B] access to [ICODE]/data/adb/modules[/ICODE].
-  [*][B]Magisk / KernelSU / KSU Next / APatch App:[/B] Native C Volume Key Selector driven by the exact same [ICODE]aroma-config[/ICODE].
+  [*][B]Magisk / KernelSU / KSU Next / APatch Manager ([ICODE]BOOTMODE=1[/ICODE] — Android 10–17+):[/B] Launches the [B]full 60–120Hz Material 3 You Touch GUI + Stereo Speaker Audio[/B] right on top of Android via [B]ANI V26.12-RC4[/B] (bye-bye mandatory Volume Keys — with automatic Volume Key fallback on Android <10 / headless)!
+  [*][B]Custom Recovery ([ICODE]BOOTMODE=0[/ICODE]):[/B] Identical 60–120Hz Material 3 You Touch GUI + built-in [B]AROMA-Next-Filemanager[/B] access to [ICODE]/data/adb/modules[/ICODE].
   [/LIST]
 [*][B]Live Device & Kernel Probing:[/B] Automatically detects your Root Manager, SUSFS GKI kernel support, Android version, and displays the exact live upstream version tag of every bundled component right inside the installer UI.
 [*][B]3 Curated 1-Tap Presets + Full Custom Stack Builder:[/B]
@@ -112,7 +117,7 @@ There are [B]zero[/B] third-party binaries, ZIPs, or APKs stored in the Git repo
 [B]Flashing:[/B]
 [LIST=1]
 [*]Download the latest [ICODE]ANI-RootHiding-AIO.zip[/ICODE] from the GitHub Releases page below.
-[*]Flash it directly inside [B]Magisk / KernelSU / KSU Next / APatch Manager[/B] (Volume Keys UI) [B]OR[/B] in [B]TWRP / OrangeFox Recovery[/B] (Touch GUI).
+[*]Flash it directly inside [B]Magisk / KernelSU / KSU Next / APatch Manager[/B] [B]OR[/B] in [B]TWRP / OrangeFox / AERA Recovery[/B] — the exact same 60–120Hz Material 3 Touch GUI + Stereo Audio opens in both!
 [*]Choose a Preset or customize your exact stack, review the summary, and flash.
 [*]Reboot once when finished!
 [/LIST]

@@ -7,6 +7,14 @@ Individual bundled module versions are generated dynamically on every automated 
 
 ---
 
+## [1.1.0] - 2026-12-02
+
+### Upgraded to AROMA-Next-Installer (`ANI`) `V26.12-RC4`
+- **Full Native Touch GUI + Stereo Speaker Audio Inside Magisk / KernelSU / KSU Next / APatch (`BOOTMODE=1`, Android 10–17+):** Flashing `ANI-RootHiding-AIO.zip` directly inside your Root Manager app now launches the full 60–120Hz Material 3 Touch GUI & 5 Live UI Sound Packs over Android's stereo speakers (with automatic Volume-Key fallback on Android <10 / headless).
+- Includes Full-Screen Landscape Rotation (`0°/90°/180°/270°` keeping the Appearance menu open), accurate local status-bar clock, refined haptics, and exclusive touch capture (`EVIOCGRAB`).
+
+---
+
 ## [1.0.0] - 2026-11-29
 
 ### Added

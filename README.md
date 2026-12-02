@@ -1,5 +1,9 @@
 # Modern Root Hiding Suite (`ANI-RootHiding-AIO`)
 
+> [!IMPORTANT]
+> **🚀 FULL TOUCH GUI EVERYWHERE — Bye-bye Volume-Key menus! (`ANI V26.12-RC4`)**
+> Flash **ANY** ANI ZIP (Modules, AnyKernel3 Kernels, `ANI-RootHiding-AIO.zip`, Demo, ANF Filemanager, DFE+RO2RW) directly inside **Magisk, KernelSU & APatch Manager** or **Custom Recovery** — opens the **exact same 60–120Hz Material 3 Touch GUI + Stereo Speaker Audio**, with **1-Tap Recovery Handover** (`openrecoveryscript` + preset replay) for live partition writes! *(Automatic Volume-Key fallback on Android <10 / headless)*
+
 > **One Single Flashable ZIP** for the entire **Modern Root Hiding Stack** — powered by **[AROMA-Next-Installer (`ANI`)](https://github.com/Miustone/AROMA-Next-Installer)** and **[`Miustone/aroma-next-action@v1`](https://github.com/Miustone/aroma-next-action)**.
 >
 > **[Download Latest Release (`ANI-RootHiding-AIO.zip`)](https://github.com/Miustone/ANI-RootHiding-AIO/releases/latest)**
@@ -29,9 +33,9 @@ Inspired by the XDA Forums guide:
 
 ## Key Features
 
-- **Single Universal Flashable ZIP (`BOOTMODE=0` & `BOOTMODE=1`):**
-  - **Custom Recovery (TWRP / OrangeFox / AERA):** 60–120Hz Material 3 You Touch GUI + built-in **AROMA-Next-Filemanager (`ANF`)** shortcut for `/data/adb/modules`.
-  - **Magisk / KernelSU / KSU Next / APatch App:** ANI's native C Volume Key Selector using the **exact same `aroma-config`**.
+- **Single Universal Flashable ZIP — Full Touch GUI Everywhere (`BOOTMODE=0` & `BOOTMODE=1`):**
+  - **Magisk / KernelSU / KSU Next / APatch Manager (`BOOTMODE=1` — Android 10–17+):** Launches the **full 60–120Hz Material 3 You Touch GUI + Stereo Speaker Audio** directly over your Android screen via **`ANI V26.12-RC4`** (bye-bye mandatory Volume-Key menus — with automatic native C Volume Key Selector fallback on Android <10 / headless)!
+  - **Custom Recovery (TWRP / OrangeFox / AERA — `BOOTMODE=0`):** Identical 60–120Hz Material 3 You Touch GUI + built-in **AROMA-Next-Filemanager (`ANF`)** shortcut for `/data/adb/modules`.
 - **Zero-Bloat Auto-Updating CI Pipeline:**
   - Only pure source scripts & [`modules.json`](modules.json) live in Git.
   - Scheduled daily GitHub Actions (`04:00 UTC`) compare every upstream release tag + `AROMA-Next-Installer` tag and rebuild **only when something upstream actually changed**.
